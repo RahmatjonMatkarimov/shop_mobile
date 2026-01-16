@@ -1,14 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
-import { Text, Card, Surface, useTheme, List, Divider, SegmentedButtons, Button } from 'react-native-paper';
+import { StyleSheet, View, ScrollView, RefreshControl, Alert, ActivityIndicator, Platform, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, Card, Surface, useTheme, List, Divider, SegmentedButtons, Button, IconButton, Avatar } from 'react-native-paper';
 import { statisticsService } from '../services/statistics.service';
 import { saleService } from '../services/sale.service';
-import { Package, TrendingDown, TrendingUp, ShoppingCart, DollarSign, Wallet, Star, LayoutGrid, Download, Trash2 } from 'lucide-react-native';
+import { Package, TrendingDown, TrendingUp, ShoppingCart, Wallet, Star, LayoutGrid, Download, Trash2, Calendar } from 'lucide-react-native';
 import { DashboardStats } from '../types';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
+import { authService } from '../services/auth.service';
+import { useState, useEffect } from 'react';
+import StatCard from '../components/StatCard';
+import Header from '../components/Header';
+
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const DashboardScreen = () => {
+  const insets = useSafeAreaInsets();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [topSelling, setTopSelling] = useState<any[]>([]);
   const [categoryStats, setCategoryStats] = useState<any[]>([]);
@@ -32,6 +39,7 @@ const DashboardScreen = () => {
 
   const loadData = async () => {
     try {
+      await authService.getUser();
       const { startDate, endDate } = getDateRange(period);
       const [dashboardData, topData, catData] = await Promise.all([
         statisticsService.getDashboardStats(startDate, endDate),
@@ -79,28 +87,7 @@ const DashboardScreen = () => {
     }
   };
 
-  const handleClearHistory = () => {
-    Alert.alert(
-      'Tozalash',
-      'Sotuv tarixini butunlay o\'chirib tashlamoqchimisiz? Bu amalni ortga qaytarib bo\'lmaydi.',
-      [
-        { text: 'Bekor qilish', style: 'cancel' },
-        { 
-          text: 'Tozalash', 
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await saleService.clearSales();
-              loadData();
-              Alert.alert('Muvaffaqiyat', 'Sotuv tarixi tozalandi');
-            } catch (error) {
-              Alert.alert('Xatolik', 'Tarixni tozalashda xatolik yuz berdi');
-            }
-          }
-        }
-      ]
-    );
-  };
+
 
   if (loading && !refreshing) {
     return (
@@ -110,280 +97,258 @@ const DashboardScreen = () => {
     );
   }
 
-  const StatCard = ({ title, value, icon: Icon, color, subtitle }: any) => (
-    <Card style={[styles.card, { backgroundColor: theme.colors.surface }]} elevation={0}>
-      <Card.Content style={styles.cardContent}>
-        <View style={[styles.iconCircle, { backgroundColor: color + '15' }]}>
-           <Icon color={color} size={22} strokeWidth={2.5} />
-        </View>
-        <Text variant="labelMedium" numberOfLines={1} style={[styles.statTitle, { color: theme.colors.onSurfaceVariant }]}>{title}</Text>
-        <Text variant="headlineSmall" style={[styles.statValue, { color: theme.colors.onSurface }]} adjustsFontSizeToFit numberOfLines={1}>
-          {typeof value === 'number' && (title.includes('Jami') || title.includes('Qarz')) ? `$${value.toFixed(0)}` : value}
-        </Text>
-      </Card.Content>
-    </Card>
-  );
-
   return (
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]} edges={['top', 'left', 'right']}>
     <ScrollView 
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      style={styles.container}
+      contentContainerStyle={[styles.contentContainer, { paddingBottom: Math.max(20, insets.bottom + 20) }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />}
     >
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-            <Text variant="displaySmall" style={[styles.welcome, { color: theme.colors.onSurface }]}>Sharh</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button 
-                    mode="contained-tonal" 
-                    onPress={handleExport}
-                    icon={() => <Download size={18} color={theme.colors.primary} />}
-                    style={{ borderRadius: 16 }}
-                >
-                    Excel
-                </Button>
-                <Button 
-                    mode="contained-tonal" 
-                    onPress={handleClearHistory}
-                    icon={() => <Trash2 size={18} color={theme.colors.error} />}
-                    style={{ borderRadius: 16, minWidth: 40 }}
-                    labelStyle={{ display: 'none' }}
-                >
-                </Button>
-            </View>
-        </View>
 
-        <Surface style={styles.tabSurface} elevation={0}>
+      <View style={styles.periodSelector}>
             <SegmentedButtons
                 value={period}
                 onValueChange={setPeriod}
                 buttons={[
-                    { value: 'today', label: 'Bugun' },
+                    { value: 'today', label: 'Bugun', icon: 'calendar-today' },
                     { value: 'week', label: 'Hafta' },
                     { value: 'month', label: 'Oy' },
                     { value: 'year', label: 'Yil' },
                 ]}
-                style={styles.segmentedButtons}
                 density="medium"
-                theme={{ colors: { secondaryContainer: theme.colors.primary + '20', onSecondaryContainer: theme.colors.primary } }}
+                style={styles.segmentedButtons}
             />
-        </Surface>
-        
-        <View style={styles.grid}>
-          <StatCard title="Jami tushum" value={stats?.totalRevenue || 0} icon={Wallet} color={theme.colors.primary} />
-          <StatCard title="Jami sotuvlar" value={stats?.totalSales || 0} icon={ShoppingCart} color={theme.colors.secondary} />
-        </View>
-
-        <View style={styles.grid}>
-           <StatCard title="Mahsulotlar" value={stats?.totalProducts || 0} icon={Package} color="#f59e0b" />
-           <StatCard title="Qarzlar" value={stats?.totalDebts || 0} icon={TrendingDown} color={theme.colors.error} />
-        </View>
-
-        {/* Top Selling Products List */}
-        <View style={styles.sectionHeader}>
-          <Text variant="titleLarge" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>Eng ko'p sotilganlar</Text>
-          <Star size={20} color={theme.colors.primary} />
-        </View>
-
-        <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface }]} elevation={0}>
-          {topSelling.length === 0 ? (
-              <Text style={[styles.emptyText, { color: theme.colors.onSurfaceVariant }]}>Ma'lumot mavjud emas</Text>
-          ) : (
-              topSelling.map((product, index) => (
-                  <View key={product.id}>
-                    <List.Item
-                        title={product.name}
-                        description={product.category?.name || 'Kategoriyasiz'}
-                        left={props => <Text {...props} style={[styles.rankText, { color: theme.colors.onSurface }]}>{index + 1}</Text>}
-                        right={() => (
-                            <View style={[styles.soldBadge, { backgroundColor: theme.colors.surfaceVariant }]}>
-                                <Text style={[styles.soldText, { color: theme.colors.onSurfaceVariant }]}>{product.soldQuantity} ta</Text>
-                            </View>
-                        )}
-                        titleStyle={{ fontWeight: '700', color: theme.colors.onSurface }}
-                        descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
-                    />
-                    {index < topSelling.length - 1 && <Divider style={{ marginHorizontal: 16, opacity: 0.3 }} />}
-                  </View>
-              ))
-          )}
-        </Surface>
-
-        {/* Categories Distribution */}
-        <View style={styles.sectionHeader}>
-            <Text variant="titleLarge" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>Kategoriyalar</Text>
-            <LayoutGrid size={20} color={theme.colors.secondary} />
-        </View>
-
-        <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface }]} elevation={0}>
-            <View style={{ padding: 16 }}>
-                {categoryStats.length === 0 ? (
-                    <Text style={styles.emptyText}>Ma'lumot mavjud emas</Text>
-                ) : (
-                    categoryStats.map((cat, index) => (
-                        <View key={cat.id} style={{ marginBottom: index < categoryStats.length - 1 ? 16 : 0 }}>
-                            <View style={styles.categoryInfo}>
-                                <Text variant="bodyMedium" style={{ fontWeight: '600', color: theme.colors.onSurface }}>{cat.name}</Text>
-                                <Text variant="labelSmall" style={{ color: theme.colors.primary, fontWeight: 'bold' }}>{cat.productCount} ta</Text>
-                            </View>
-                            <View style={[styles.progressBar, { backgroundColor: theme.colors.surfaceVariant }]}>
-                                <View 
-                                    style={[
-                                        styles.progressFill, 
-                                        { 
-                                            backgroundColor: theme.colors.primary,
-                                            width: `${Math.min(100, (cat.productCount / (stats?.totalProducts || 1)) * 100)}%` 
-                                        }
-                                    ]} 
-                                />
-                            </View>
-                        </View>
-                    ))
-                )}
-            </View>
-        </Surface>
-
-        <View style={styles.sectionHeader}>
-          <Text variant="titleLarge" style={[styles.sectionTitle, { color: theme.colors.onSurface }]}>So'nggi amallar</Text>
-          <TrendingUp size={20} color={theme.colors.primary} />
-        </View>
-
-        <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface }]} elevation={0}>
-          {stats?.recentSales.length === 0 ? (
-            <Text style={[styles.emptyText, { color: theme.colors.onSurfaceVariant }]}>Hozircha sotuvlar yo'q</Text>
-          ) : (
-            stats?.recentSales.map((sale, index) => (
-              <View key={sale.id}>
-                <List.Item
-                  title={`Sotuv #${sale.id}`}
-                  description={new Date(sale.createdAt).toLocaleDateString()}
-                  left={props => <View style={[styles.listIcon, { backgroundColor: theme.colors.primary + '10' }]}><List.Icon {...props} icon="cart-outline" color={theme.colors.primary} /></View>}
-                  right={() => <Text style={styles.recentAmount}>+${sale.totalAmount.toFixed(0)}</Text>}
-                  titleStyle={{ fontWeight: '700', color: theme.colors.onSurface }}
-                  descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
-                />
-                {index < stats.recentSales.length - 1 && <Divider style={{ marginHorizontal: 16, opacity: 0.3 }} />}
-              </View>
-            ))
-          )}
-        </Surface>
-
-        <View style={{ height: 40 }} />
       </View>
+
+      <View style={styles.actionRow}>
+        <Button 
+            mode="contained-tonal" 
+            icon={() => <Download size={18} color={theme.colors.primary} />} 
+            onPress={handleExport}
+            style={styles.exportBtn}
+            contentStyle={{ height: 44 }}
+        >
+            Hisobotni yuklash (Excel)
+        </Button>
+      </View>
+      
+      <View style={styles.grid}>
+        <View style={styles.col}>
+            <StatCard 
+                title="Jami tushum" 
+                value={`$${stats?.totalRevenue?.toFixed(0) || '0'}`} 
+                icon={Wallet} 
+                colors={['#4f46e5']} 
+                style={styles.card}
+            />
+            <StatCard 
+                title="Mahsulotlar" 
+                value={stats?.totalProducts || 0} 
+                icon={Package} 
+                colors={['#f59e0b']} 
+                style={styles.card}
+            />
+        </View>
+        <View style={styles.col}>
+            <StatCard 
+                title="Sotuvlar" 
+                value={stats?.totalSales || 0} 
+                icon={ShoppingCart} 
+                colors={['#7c3aed']} 
+                style={styles.card}
+            />
+            <StatCard 
+                title="Qarzlar" 
+                value={`$${stats?.totalDebts?.toFixed(0) || '0'}`} 
+                icon={TrendingDown} 
+                colors={['#e11d48']} 
+                style={styles.card}
+            />
+        </View>
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text variant="titleLarge" style={styles.sectionTitle}>Eng ko'p sotilganlar</Text>
+      </View>
+
+      <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
+        {topSelling.length === 0 ? (
+            <Text style={styles.emptyText}>Ma'lumot mavjud emas</Text>
+        ) : (
+            topSelling.map((product, index) => (
+                <View key={product.id}>
+                  <List.Item
+                      title={product.name}
+                      description={product.category?.name || 'Kategoriyasiz'}
+                      left={props => (
+                          <View style={[styles.rankBadge, { backgroundColor: index < 3 ? theme.colors.primaryContainer : theme.colors.surfaceVariant }]}>
+                              <Text style={{ fontWeight: 'bold', color: index < 3 ? theme.colors.primary : theme.colors.onSurfaceVariant }}>#{index + 1}</Text>
+                          </View>
+                      )}
+                      right={() => (
+                          <View style={styles.soldContainer}>
+                              <Text variant="titleMedium" style={{ fontWeight: 'bold', color: theme.colors.primary }}>{product.soldQuantity}</Text>
+                              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>dona</Text>
+                          </View>
+                      )}
+                      titleStyle={{ fontWeight: '700' }}
+                  />
+                  {index < topSelling.length - 1 && <Divider style={{ marginLeft: 56 }} />}
+                </View>
+            ))
+        )}
+      </Surface>
+
+      <View style={styles.sectionHeader}>
+          <Text variant="titleLarge" style={styles.sectionTitle}>Kategoriyalar ulushi</Text>
+      </View>
+
+      <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
+          <View style={{ padding: 16 }}>
+              {categoryStats.length === 0 ? (
+                  <Text style={styles.emptyText}>Ma'lumot mavjud emas</Text>
+              ) : (
+                  categoryStats.map((cat, index) => (
+                      <View key={cat.id} style={{ marginBottom: index < categoryStats.length - 1 ? 20 : 0 }}>
+                          <View style={styles.categoryInfo}>
+                              <Text variant="bodyMedium" style={{ fontWeight: '600' }}>{cat.name}</Text>
+                              <Text variant="labelSmall" style={{ fontWeight: 'bold' }}>{cat.productCount} ta</Text>
+                          </View>
+                          <View style={[styles.progressBarBG, { backgroundColor: theme.colors.surfaceVariant }]}>
+                              <View 
+                                  style={[
+                                      styles.progressFill, 
+                                      { 
+                                          backgroundColor: theme.colors.primary,
+                                          width: `${Math.min(100, (cat.productCount / (stats?.totalProducts || 1)) * 100)}%` 
+                                      }
+                                  ]} 
+                              />
+                          </View>
+                      </View>
+                  ))
+              )}
+          </View>
+      </Surface>
+
+      <View style={styles.sectionHeader}>
+        <Text variant="titleLarge" style={styles.sectionTitle}>So'nggi savdolar</Text>
+      </View>
+
+      <Surface style={[styles.surfaceCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
+        {stats?.recentSales.length === 0 ? (
+          <Text style={styles.emptyText}>Hozircha sotuvlar yo'q</Text>
+        ) : (
+          stats?.recentSales.map((sale, index) => (
+            <View key={sale.id}>
+              <List.Item
+                title={`Sotuv #${sale.id}`}
+                description={new Date(sale.createdAt).toLocaleDateString() + ' ' + new Date(sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit'})}
+                left={props => (
+                    <Avatar.Icon {...props} icon="cart-outline" size={40} style={{ backgroundColor: theme.colors.secondaryContainer }} color={theme.colors.secondary} />
+                )}
+                right={() => (
+                    <View style={styles.amountBadge}>
+                        <Text style={{ fontWeight: '800', color: '#10b981' }}>+${sale.totalAmount.toFixed(0)}</Text>
+                    </View>
+                )}
+                titleStyle={{ fontWeight: '700' }}
+              />
+              {index < stats.recentSales.length - 1 && <Divider style={{ marginLeft: 72 }} />}
+            </View>
+          ))
+        )}
+      </Surface>
+      
+      <View style={{ height: 40 }} />
     </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  container: { flex: 1,paddingTop: 18 },
+  contentContainer: { paddingHorizontal: 16, paddingBottom: 20 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: 24 },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  welcome: { fontWeight: '900', letterSpacing: -1 },
+  periodSelector: { marginBottom: 20 },
+  segmentedButtons: { backgroundColor: 'transparent' },
   grid: { 
     flexDirection: 'row', 
     gap: 12, 
     marginBottom: 12,
   },
-  card: { 
-    flex: 1, 
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
+  col: {
+    flex: 1,
+    gap: 12
   },
-  cardContent: {
-    padding: 16,
-    alignItems: 'flex-start',
+  actionRow: {
+    marginBottom: 16,
   },
-  statTitle: { 
-    marginTop: 12,
-    fontWeight: '700',
-    opacity: 0.8
+  exportBtn: {
+    borderRadius: 12,
   },
-  statValue: { 
-    fontWeight: '900', 
-    marginTop: 4,
-  },
-  iconCircle: { 
-    width: 44, 
-    height: 44, 
-    borderRadius: 14, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-  },
-  tabSurface: {
-    backgroundColor: 'transparent',
-    marginBottom: 24,
-  },
-  segmentedButtons: {
-    backgroundColor: 'transparent',
-  },
+  card: { height: 140 },
   sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     marginTop: 24,
     marginBottom: 16,
   },
   sectionTitle: { fontWeight: '900', letterSpacing: -0.5 },
+  iconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent'
+  },
   surfaceCard: { 
     borderRadius: 24, 
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
   },
-  listIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  rankBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
-  },
-  recentAmount: { fontWeight: '800', alignSelf: 'center', fontSize: 17, color: '#10b981' },
-  rankText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    opacity: 0.2,
-    paddingLeft: 16,
-    alignSelf: 'center'
-  },
-  soldBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
     alignSelf: 'center',
+    marginLeft: 16,
     marginRight: 8
   },
-  soldText: {
-    fontSize: 12,
-    fontWeight: 'bold',
+  soldContainer: {
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingRight: 16
   },
   categoryInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: 6
+    alignItems: 'center',
+    marginBottom: 8
   },
-  progressBar: {
-    height: 8,
-    borderRadius: 4,
+  progressBarBG: {
+    height: 10,
+    borderRadius: 5,
     width: '100%',
     overflow: 'hidden'
   },
   progressFill: {
     height: '100%',
-    borderRadius: 4
+    borderRadius: 5
+  },
+  amountBadge: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16
   },
   emptyText: {
     padding: 32,
     textAlign: 'center',
-    color: '#64748b',
-    opacity: 0.6,
+    opacity: 0.5,
   },
 });
 

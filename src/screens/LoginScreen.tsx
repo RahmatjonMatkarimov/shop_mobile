@@ -59,7 +59,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
           <Text variant="bodyLarge" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>Tizimga kirish uchun ma'lumotlarni kiriting</Text>
         </View>
 
-        <Surface style={[styles.surface, { backgroundColor: theme.colors.surface }]} elevation={0}>
+        <Surface style={[styles.surface, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
           {error ? (
             <Surface style={[styles.errorContainer, { backgroundColor: theme.colors.error + '10' }]} elevation={0}>
               <Text style={[styles.error, { color: theme.colors.error }]}>{error}</Text>
@@ -142,8 +142,7 @@ const styles = StyleSheet.create({
     maxWidth: 450,
     width: '100%',
     alignSelf: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
+    // border width handled in inline style to dynamic theme
   },
   title: {
     fontWeight: '900',

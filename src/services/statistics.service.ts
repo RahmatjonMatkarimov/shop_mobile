@@ -24,10 +24,10 @@ export const statisticsService = {
     }
   },
 
-  async getTopSelling(shopId?: number, limit = 5) {
+  async getTopSelling(limit = 5) {
     try {
       const response = await api.get('/statistics/top-selling', {
-        params: { shopId, limit }
+        params: { limit }
       });
       return response.data;
     } catch (error: any) {
@@ -35,21 +35,18 @@ export const statisticsService = {
     }
   },
 
-  async getCategoryStats(shopId?: number) {
+  async getCategoryStats() {
     try {
-      const response = await api.get('/statistics/categories', {
-        params: { shopId }
-      });
+      const response = await api.get('/statistics/categories');
       return response.data;
     } catch (error: any) {
       throw error.response?.data || error.message;
     }
   },
 
-  async exportSales(shopId?: number) {
+  async exportSales() {
     try {
       const response = await api.get('/statistics/export', {
-        params: { shopId },
         responseType: 'arraybuffer'
       });
       return Buffer.from(response.data).toString('base64');

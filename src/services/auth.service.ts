@@ -7,6 +7,9 @@ export const authService = {
       const response = await api.post('/auth/login', { email, password });
       if (response.data.access_token) {
         await SecureStore.setItemAsync('userToken', response.data.access_token);
+        if (response.data.user) {
+          await SecureStore.setItemAsync('userData', JSON.stringify(response.data.user));
+        }
       }
       return response.data;
     } catch (error: any) {
@@ -16,9 +19,15 @@ export const authService = {
 
   async logout() {
     await SecureStore.deleteItemAsync('userToken');
+    await SecureStore.deleteItemAsync('userData');
   },
 
   async getToken() {
     return await SecureStore.getItemAsync('userToken');
+  },
+
+  async getUser() {
+    const user = await SecureStore.getItemAsync('userData');
+    return user ? JSON.parse(user) : null;
   }
 };

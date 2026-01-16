@@ -10,7 +10,7 @@ export const categoryService = {
     }
   },
 
-  async createCategory(data: { name: string; shopId: number }) {
+  async createCategory(data: { name: string }) {
     try {
       const response = await api.post('/categories', data);
       return response.data;
@@ -19,7 +19,7 @@ export const categoryService = {
     }
   },
 
-  async updateCategory(id: number, data: { name: string; shopId: number }) {
+  async updateCategory(id: number, data: { name: string }) {
     try {
       const response = await api.patch(`/categories/${id}`, data);
       return response.data;

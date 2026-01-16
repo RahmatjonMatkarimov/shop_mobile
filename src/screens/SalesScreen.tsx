@@ -1,14 +1,19 @@
 import React, { useState, useCallback } from 'react';
-import { StyleSheet, View, FlatList, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Keyboard } from 'react-native';
-import { TextInput, Button, Card, Text, IconButton, Divider, Surface, useTheme, List } from 'react-native-paper';
+import { StyleSheet, View, FlatList, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { TextInput, Button, Card, Text, IconButton, Surface, useTheme, Avatar, FAB } from 'react-native-paper';
 import { useFocusEffect } from '@react-navigation/native';
 import { productService } from '../services/product.service';
 import { saleService } from '../services/sale.service';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import { Product } from '../types';
-import { Plus, Minus, Trash2, Search, X } from 'lucide-react-native';
+import { Plus, Minus, Trash2, Search, X, ScanLine, ShoppingCart, Package } from 'lucide-react-native';
+import Header from '../components/Header';
+
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SalesScreen = () => {
+  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -17,7 +22,6 @@ const SalesScreen = () => {
   const [scannerVisible, setScannerVisible] = useState(false);
   const theme = useTheme();
 
-  // Reload products every time screen is focused (Sync with Web/other changes)
   useFocusEffect(
     useCallback(() => {
       loadProducts();
@@ -39,7 +43,6 @@ const SalesScreen = () => {
       setFilteredProducts([]);
     } else {
       const q = query.toLowerCase();
-      // Search locally first for speed
       const filtered = products.filter(p => 
         p.name.toLowerCase().includes(q) || 
         p.barcode?.includes(query)
@@ -64,7 +67,6 @@ const SalesScreen = () => {
       if (product) {
         addItemToCart(product);
       } else {
-        // Local fallback
         const local = products.find(p => p.barcode === cleanBarcode || p.boxBarcode === cleanBarcode);
         if (local) {
           addItemToCart(local);
@@ -91,10 +93,11 @@ const SalesScreen = () => {
         item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
       ));
     } else {
-      setCart([...cart, { ...product, quantity: 1 }]);
+      setCart([{ ...product, quantity: 1 }, ...cart]);
     }
     setSearchQuery('');
     setFilteredProducts([]);
+    Keyboard.dismiss();
   };
 
   const updateQuantity = (id: number, delta: number) => {
@@ -108,7 +111,10 @@ const SalesScreen = () => {
   };
 
   const removeItem = (id: number) => {
-    setCart(cart.filter(item => item.id !== id));
+    Alert.alert('O\'chirish', 'Mahsulotni savatchadan o\'chirasizmi?', [
+        { text: 'Yo\'q', style: 'cancel'},
+        { text: 'Ha', style: 'destructive', onPress: () => setCart(cart.filter(item => item.id !== id)) }
+    ]);
   };
 
   const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -122,12 +128,11 @@ const SalesScreen = () => {
           quantity: item.quantity,
           price: item.price
         })),
-        totalAmount: total,
-        shopId: cart[0].shopId
+        totalAmount: total
       });
-      Alert.alert('Muvaffaqiyatli', 'Sotuv amalga oshirildi');
+      Alert.alert('Muvaffaqiyatli', 'Sotuv muvaffaqiyatli amalga oshirildi 🎉');
       setCart([]);
-      loadProducts(); // Fresh stock
+      loadProducts();
     } catch (error: any) {
       console.error('Checkout error:', error);
       const message = typeof error === 'string' ? error : (error.message || 'Sotuvda xatolik yuz berdi');
@@ -140,111 +145,125 @@ const SalesScreen = () => {
         style={{ flex: 1 }} 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-        <Card style={styles.inputCard}>
-            <Card.Content style={{ paddingBottom: 0 }}>
-            <View style={styles.row}>
-                <TextInput
-                label="Qidirish (Nomi yoki Barcode)"
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]} edges={['top', 'left', 'right']}>
+
+        <View style={styles.searchContainer}>
+            <TextInput
+                placeholder="Mahsulot nomi yoki shtrix-kodi..."
                 value={searchQuery}
                 onChangeText={handleSearch}
                 mode="outlined"
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.colors.surface, }]}
+                outlineStyle={{ borderRadius: 16, borderWidth: 0 }}
                 left={<TextInput.Icon icon={() => <Search size={20} color={theme.colors.onSurfaceVariant} />} />}
                 right={
                     searchQuery ? 
-                    <TextInput.Icon icon={() => <X size={20} color={theme.colors.onSurfaceVariant} />} onPress={() => {setSearchQuery(''); setFilteredProducts([]);}} /> :
-                    <TextInput.Icon icon="camera" onPress={() => { Keyboard.dismiss(); setScannerVisible(true); }} />
+                    <TextInput.Icon icon={() => <X size={20} color={theme.colors.onSurfaceVariant} />} onPress={() => {setSearchQuery(''); setFilteredProducts([]);}} /> : 
+                    null
                 }
-                />
-            </View>
+            />
             
             {filteredProducts.length > 0 && (
-                <Surface style={styles.suggestions} elevation={2}>
-                {filteredProducts.map((p) => (
-                    <List.Item
-                    key={p.id}
-                    title={p.name}
-                    description={`$${p.price} | Omborda: ${p.quantity}`}
-                    onPress={() => addItemToCart(p)}
-                    right={props => <List.Icon {...props} icon="plus" />}
-                    style={styles.suggestionItem}
-                    />
+                <Surface style={[styles.suggestions, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
+                {filteredProducts.map((p, index) => (
+                    <TouchableOpacity
+                        key={p.id}
+                        style={[
+                            styles.suggestionItem, 
+                            { borderBottomWidth: index === filteredProducts.length - 1 ? 0 : 1, borderBottomColor: theme.colors.surfaceVariant }
+                        ]}
+                        onPress={() => addItemToCart(p)}
+                    >
+                        <View style={[styles.productIcon, { backgroundColor: theme.colors.secondaryContainer }]}>
+                            <Package size={20} color={theme.colors.secondary} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text variant="bodyLarge" style={{ fontWeight: '600' }}>{p.name}</Text>
+                            <Text variant="bodySmall" style={{ opacity: 0.6 }}>{p.quantity} dona mavjud</Text>
+                        </View>
+                        <Text variant="titleMedium" style={{ color: theme.colors.primary, fontWeight: '700' }}>${p.price}</Text>
+                        <Plus size={20} color={theme.colors.primary} style={{ marginLeft: 10 }} />
+                    </TouchableOpacity>
                 ))}
                 </Surface>
             )}
-            </Card.Content>
-        </Card>
+        </View>
 
         <FlatList
             data={cart}
             keyExtractor={item => item.id.toString()}
             contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
-            <View style={styles.cartItem}>
+            <Surface style={[styles.cartItem, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
                 <View style={styles.itemInfo}>
-                <Text variant="titleMedium" style={{ fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit>{item.name}</Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.primary, fontWeight: 'bold' }}>
-                    ${item.price}
-                </Text>
+                    <View style={[styles.cartItemIcon, { backgroundColor: theme.colors.primary + '10' }]}>
+                        <ShoppingCart size={20} color={theme.colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <Text variant="titleMedium" style={{ fontWeight: '700', color: theme.colors.onSurface }} numberOfLines={1}>{item.name}</Text>
+                        <Text variant="bodyMedium" style={{ color: theme.colors.primary, fontWeight: '600' }}>
+                            ${item.price} <Text style={{ color: theme.colors.onSurfaceVariant }}>x {item.quantity}</Text>
+                        </Text>
+                    </View>
                 </View>
                 
-                <View style={styles.quantityContainer}>
-                <TouchableOpacity 
-                    style={[styles.qtyBtn, { backgroundColor: theme.colors.surfaceVariant }]}
-                    onPress={() => updateQuantity(item.id, -1)}
-                >
-                    <Minus size={16} color={theme.colors.onSurfaceVariant} />
-                </TouchableOpacity>
-                
-                <Text style={styles.qtyText}>{item.quantity}</Text>
-                
-                <TouchableOpacity 
-                    style={[styles.qtyBtn, { backgroundColor: theme.colors.surfaceVariant }]}
-                    onPress={() => updateQuantity(item.id, 1)}
-                >
-                    <Plus size={16} color={theme.colors.onSurfaceVariant} />
-                </TouchableOpacity>
+                <View style={[styles.quantityContainer, { backgroundColor: theme.colors.surfaceVariant }]}>
+                    <TouchableOpacity 
+                        style={styles.qtyBtn}
+                        onPress={() => updateQuantity(item.id, -1)}
+                    >
+                        <Minus size={18} color={theme.colors.onSurface} />
+                    </TouchableOpacity>
+                    
+                    <Text style={[styles.qtyText, { color: theme.colors.onSurface }]}>{item.quantity}</Text>
+                    
+                    <TouchableOpacity 
+                        style={styles.qtyBtn}
+                        onPress={() => updateQuantity(item.id, 1)}
+                    >
+                        <Plus size={18} color={theme.colors.onSurface} />
+                    </TouchableOpacity>
+                </View>
 
-                <IconButton 
-                    icon={() => <Trash2 size={20} color={theme.colors.error} />} 
-                    onPress={() => removeItem(item.id)}
-                    style={{ marginLeft: 8 }}
-                />
-                </View>
-            </View>
+                <TouchableOpacity onPress={() => removeItem(item.id)} style={styles.deleteBtn}>
+                    <Trash2 size={20} color={theme.colors.error} />
+                </TouchableOpacity>
+            </Surface>
             )}
-            ItemSeparatorComponent={() => <Divider />}
             ListEmptyComponent={
             <View style={styles.emptyContainer}>
-                <Text style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>Savatcha bo'sh</Text>
-                <Text style={{ textAlign: 'center', opacity: 0.5 }}>Sotish uchun mahsulotni tanlang</Text>
+                <View style={[styles.emptyIcon, { backgroundColor: theme.colors.surfaceVariant }]}>
+                    <ShoppingCart size={48} color={theme.colors.onSurfaceVariant} style={{ opacity: 0.5 }} />
+                </View>
+                <Text variant="titleMedium" style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>Savatcha bo'sh</Text>
+                <Text variant="bodyMedium" style={{ textAlign: 'center', opacity: 0.5, color: theme.colors.onSurfaceVariant }}>
+                    Sotish uchun yuqoridan mahsulot qidiring{'\n'}yoki shtrix-kodni skanerlang
+                </Text>
             </View>
             }
         />
 
-        <Surface style={[styles.footer, { backgroundColor: theme.colors.elevation.level1 }]} elevation={4}>
+        <Surface style={[styles.footer, { backgroundColor: theme.colors.surface, borderTopWidth: 1, borderTopColor: theme.colors.outlineVariant, paddingBottom: Math.max(20, insets.bottom + 10) }]} elevation={0}>
             <View style={styles.totalRow}>
-            <Text variant="titleMedium">Jami summa</Text>
-            <Text 
-                variant="headlineSmall" 
-                style={[styles.totalAmount, { color: theme.colors.primary }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-            >
-                ${(total || 0).toFixed(2)}
-            </Text>
+                <View>
+                    <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>Jami summa</Text>
+                    <Text variant="headlineMedium" style={[styles.totalAmount, { color: theme.colors.primary }]}>
+                        ${(total || 0).toFixed(2)}
+                    </Text>
+                </View>
+                <Button 
+                    mode="contained" 
+                    onPress={handleCheckout} 
+                    disabled={cart.length === 0}
+                    style={styles.checkoutBtn}
+                    contentStyle={{ height: 56, paddingHorizontal: 24 }}
+                    labelStyle={{ fontSize: 18, fontWeight: 'bold' }}
+                    icon="check"
+                >
+                    Sotish
+                </Button>
             </View>
-            <Button 
-            mode="contained" 
-            onPress={handleCheckout} 
-            disabled={cart.length === 0}
-            style={styles.checkoutBtn}
-            contentStyle={{ height: 50 }}
-            labelStyle={{ fontSize: 18, fontWeight: 'bold' }}
-            >
-                Sotuvni yakunlash
-            </Button>
         </Surface>
 
         <BarcodeScannerModal
@@ -252,58 +271,129 @@ const SalesScreen = () => {
             onClose={() => setScannerVisible(false)}
             onScan={handleScan}
         />
-      </View>
+
+        <FAB
+            icon="barcode-scan"
+            style={[styles.fab, { backgroundColor: theme.colors.primary, bottom: 120 + insets.bottom }]} // Adjusted to be above footer
+            color={theme.colors.onPrimary}
+            onPress={() => setScannerVisible(true)}
+        />
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  inputCard: { margin: 16, marginBottom: 8, borderRadius: 12, overflow: 'visible', zIndex: 10 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1 },
-  suggestions: { 
-    marginTop: 4, 
-    borderRadius: 8, 
-    backgroundColor: 'white',
-    maxHeight: 250,
-    zIndex: 100
+  scanBtn: {
+    padding: 10,
+    borderRadius: 12,
   },
-  suggestionItem: { paddingVertical: 0 },
-  list: { padding: 16 },
+  searchContainer: { 
+    marginHorizontal: 16, 
+    marginBottom: 16, 
+    zIndex: 100 
+  },
+  input: { 
+    elevation: 0,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  },
+  suggestions: { 
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    right: 0,
+    borderRadius: 16, 
+    maxHeight: 300,
+    zIndex: 1000,
+  },
+  suggestionItem: { 
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+  },
+  productIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  list: { padding: 16, paddingBottom: 100 },
   cartItem: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
-    paddingVertical: 12 
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 16,
   },
-  itemInfo: { flex: 1, paddingRight: 8 },
-  quantityContainer: { flexDirection: 'row', alignItems: 'center' },
+  itemInfo: { 
+    flex: 1, 
+    flexDirection: 'row', 
+    alignItems: 'center',
+    marginRight: 8 
+  },
+  cartItemIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  quantityContainer: { 
+    flexDirection: 'row', 
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 2,
+  },
   qtyBtn: { 
     width: 32, 
     height: 32, 
-    borderRadius: 16, 
     justifyContent: 'center', 
-    alignItems: 'center' 
+    alignItems: 'center',
+    borderRadius: 10,
   },
   qtyText: { 
-    width: 26, 
+    minWidth: 24, 
     textAlign: 'center', 
     fontWeight: 'bold', 
-    fontSize: 15 
+    fontSize: 15,
+    marginHorizontal: 4,
+  },
+  deleteBtn: {
+    padding: 8,
+    marginLeft: 4,
   },
   footer: { 
     padding: 20, 
-    borderTopLeftRadius: 24, 
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)'
+    borderTopLeftRadius: 28, 
+    borderTopRightRadius: 28,
   },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  totalAmount: { fontWeight: 'bold' },
-  checkoutBtn: { borderRadius: 12 },
-  emptyContainer: { marginTop: 100 },
-  empty: { textAlign: 'center', fontSize: 18, marginBottom: 8 }
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  totalAmount: { fontWeight: '900' },
+  checkoutBtn: { borderRadius: 16 },
+  emptyContainer: { alignItems: 'center', marginTop: 80 },
+  emptyIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  empty: { fontSize: 20, fontWeight: 'bold', marginBottom: 8 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    borderRadius: 16,
+    zIndex: 200,
+  }
 });
 
 export default SalesScreen;

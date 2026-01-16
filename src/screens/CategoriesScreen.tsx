@@ -1,25 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, FlatList, ActivityIndicator, Alert, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
-import { Text, Card, FAB, Portal, Modal, TextInput, Button, IconButton, Menu, useTheme } from 'react-native-paper';
-import { categoryService } from '../services/category.service';
-import { shopService } from '../services/shop.service';
-import { Category, Shop } from '../types';
+import React, { useState, useEffect } from "react";
+import {
+  StyleSheet,
+  View,
+  FlatList,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
+  TouchableOpacity,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  Text,
+  Card,
+  FAB,
+  Portal,
+  TextInput,
+  Button,
+  IconButton,
+  useTheme,
+  Avatar,
+} from "react-native-paper";
+import { categoryService } from "../services/category.service";
+import { Category } from "../types";
+import { Folder, Edit2, Trash2, ChevronRight } from "lucide-react-native";
+import MinimalModal from "../components/MinimalModal";
 
-const CategoriesScreen = () => {
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const CategoriesScreen = (props: any) => {
+  const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
-  const [form, setForm] = useState({ name: '', shopId: 0 });
-  const [shopMenuVisible, setShopMenuVisible] = useState(false);
+  const [form, setForm] = useState({ name: "" });
   const theme = useTheme();
 
   const fetchData = async () => {
     try {
-      const [cats, shps] = await Promise.all([categoryService.getCategories(), shopService.getShops()]);
+      const cats = await categoryService.getCategories();
       setCategories(cats);
-      setShops(shps);
     } catch (error) {
       console.error(error);
     } finally {
@@ -32,7 +54,7 @@ const CategoriesScreen = () => {
   }, []);
 
   const handleSave = async () => {
-    if (!form.name || !form.shopId) return;
+    if (!form.name) return;
     try {
       if (editId) {
         await categoryService.updateCategory(editId, form);
@@ -42,107 +64,194 @@ const CategoriesScreen = () => {
       setModalVisible(false);
       fetchData();
     } catch (error) {
-      Alert.alert('Xatolik', 'Kategoriyani saqlashda xatolik yuz berdi');
+      Alert.alert("Xatolik", "Kategoriyani saqlashda xatolik yuz berdi");
     }
   };
 
   const openEdit = (cat: Category) => {
     setEditId(cat.id);
-    setForm({ name: cat.name, shopId: cat.shopId });
+    setForm({ name: cat.name });
     setModalVisible(true);
   };
 
   const handleDelete = (id: number) => {
-    Alert.alert('O\'chirish', 'Ishonchingiz komilmi?', [
-      { text: 'Bekor qilish', style: 'cancel' },
-      { text: 'O\'chirish', onPress: async () => {
+    Alert.alert("O'chirish", "Ishonchingiz komilmi?", [
+      { text: "Bekor qilish", style: "cancel" },
+      {
+        text: "O'chirish",
+        onPress: async () => {
           await categoryService.deleteCategory(id);
           fetchData();
-        }, style: 'destructive' }
+        },
+        style: "destructive",
+      },
     ]);
   };
 
-  const selectedShopName = shops.find(s => s.id === form.shopId)?.name || 'Do\'konni tanlang';
+  const getRandomColor = (name: string) => {
+    const colors = [
+      theme.colors.primary,
+      theme.colors.secondary,
+      theme.colors.error,
+      "#f59e0b",
+      "#10b981",
+    ];
+    return colors[name.length % colors.length];
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {loading ? <ActivityIndicator size="large" style={styles.loader} /> : (
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      edges={["top", "left", "right"]}
+    >
+      {loading ? (
+        <ActivityIndicator
+          size="large"
+          style={styles.loader}
+          color={theme.colors.primary}
+        />
+      ) : (
         <FlatList
           data={categories}
-          keyExtractor={item => item.id.toString()}
+          keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
-            <Card style={styles.card}>
-              <Card.Title 
-                title={item.name} 
-                titleVariant="titleMedium"
-                subtitle={`Do'kon: ${item.shop?.name || 'N/A'}`}
-                right={(props) => (
-                  <View style={styles.cardActions}>
-                    <IconButton {...props} icon="pencil" size={20} onPress={() => openEdit(item)} />
-                    <IconButton {...props} icon="delete" size={20} onPress={() => handleDelete(item.id)} />
-                  </View>
-                )}
-              />
+            <Card
+              style={[
+                styles.card,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.outlineVariant,
+                  borderWidth: 1,
+                },
+              ]}
+              elevation={0}
+              onPress={() =>
+                (props as any).navigation.navigate("CategoryProducts", {
+                  categoryId: item.id,
+                  categoryName: item.name,
+                })
+              }
+            >
+              <View style={styles.cardContent}>
+                <View
+                  style={[
+                    styles.iconContainer,
+                    { backgroundColor: getRandomColor(item.name) + "15" },
+                  ]}
+                >
+                  <Folder size={24} color={getRandomColor(item.name)} />
+                </View>
+
+                <View style={{ flex: 1 }}>
+                  <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
+                    {item.name}
+                  </Text>
+                  <Text variant="bodySmall" style={{ opacity: 0.5 }}>
+                    ID: {item.id}
+                  </Text>
+                </View>
+
+                <View style={styles.actions}>
+                  <IconButton
+                    icon={() => (
+                      <Edit2 size={18} color={theme.colors.primary} />
+                    )}
+                    size={20}
+                    style={{ margin: 0 }}
+                    onPress={() => openEdit(item)}
+                  />
+                  <IconButton
+                    icon={() => <Trash2 size={18} color={theme.colors.error} />}
+                    size={20}
+                    style={{ margin: 0 }}
+                    onPress={() => handleDelete(item.id)}
+                  />
+                </View>
+              </View>
             </Card>
           )}
         />
       )}
 
-      <Portal>
-        <Modal 
-          visible={modalVisible} 
-          onDismiss={() => setModalVisible(false)} 
-          contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.surface }]}
-        >
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <ScrollView>
-              <Text variant="titleLarge" style={styles.modalTitle}>{editId ? 'Kategoriyani tahrirlash' : 'Yangi kategoriya'}</Text>
-              <TextInput label="Kategoriya nomi" value={form.name} onChangeText={t => setForm({...form, name: t})} style={styles.input} mode="outlined" />
-              
-              <Text variant="labelLarge" style={styles.label}>Do'kon *</Text>
-              <Menu
-                visible={shopMenuVisible}
-                onDismiss={() => setShopMenuVisible(false)}
-                anchor={<Button mode="outlined" onPress={() => setShopMenuVisible(true)} style={styles.menuAnchor}>{selectedShopName}</Button>}
-              >
-                {shops.map(shop => (
-                  <Menu.Item key={shop.id} onPress={() => { setForm({...form, shopId: shop.id}); setShopMenuVisible(false); }} title={shop.name} />
-                ))}
-              </Menu>
+      <MinimalModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        title={editId ? "Kategoriyani tahrirlash" : "Yangi kategoriya"}
+      >
+        <View>
+          <TextInput
+            label="Kategoriya nomi"
+            value={form.name}
+            onChangeText={(t) => setForm({ ...form, name: t })}
+            style={styles.input}
+            mode="outlined"
+            autoFocus
+          />
 
-              <Button mode="contained" onPress={handleSave} style={styles.saveBtn} contentStyle={{ height: 45 }}>Saqlash</Button>
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </Modal>
-      </Portal>
+          <View style={styles.modalActions}>
+            <Button onPress={() => setModalVisible(false)} style={{ flex: 1 }}>
+              Bekor qilish
+            </Button>
+            <Button
+              mode="contained"
+              onPress={handleSave}
+              style={{ flex: 1 }}
+              contentStyle={{ height: 48 }}
+            >
+              Saqlash
+            </Button>
+          </View>
+        </View>
+      </MinimalModal>
 
       <FAB
         icon="plus"
-        style={styles.fab}
+        style={[
+          styles.fab,
+          { backgroundColor: theme.colors.primary, bottom: insets.bottom - 20 },
+        ]}
+        color="white"
         onPress={() => {
           setEditId(null);
-          setForm({ name: '', shopId: shops[0]?.id || 0 });
+          setForm({ name: "" });
           setModalVisible(true);
         }}
       />
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  list: { padding: 16, paddingBottom: 80 },
-  card: { marginBottom: 12 },
-  fab: { position: 'absolute', margin: 16, right: 0, bottom: 0 },
-  modal: { padding: 20, margin: 20, borderRadius: 12, maxHeight: '85%' },
-  modalTitle: { marginBottom: 16, textAlign: 'center', fontWeight: 'bold' },
-  input: { marginBottom: 12 },
-  label: { marginBottom: 4, marginTop: 8 },
-  saveBtn: { marginTop: 16, borderRadius: 8 },
-  menuAnchor: { marginBottom: 12 },
+  container: { flex: 1, padding: 8, paddingTop: 18 },
+  list: { paddingHorizontal: 8, paddingBottom: 80, paddingTop: 4 },
+  card: { marginBottom: 8, borderRadius: 16 },
+  cardContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 16,
+  },
+  actions: { flexDirection: "row" },
+  fab: {
+    position: "absolute",
+    margin: 16,
+    right: 0,
+    bottom: 20,
+    borderRadius: 16,
+  },
+  modal: { padding: 24, margin: 20, borderRadius: 24 },
+  modalTitle: { marginBottom: 24, textAlign: "center", fontWeight: "bold" },
+  input: { marginBottom: 24, backgroundColor: "transparent" },
   loader: { marginTop: 50 },
-  cardActions: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+  modalActions: { flexDirection: "row", gap: 12 },
 });
 
 export default CategoriesScreen;
