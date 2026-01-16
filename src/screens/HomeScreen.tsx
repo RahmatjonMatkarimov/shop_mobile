@@ -1,0 +1,64 @@
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createStackNavigator } from '@react-navigation/stack';
+import { LayoutDashboard, Package, ShoppingCart, Banknote, MoreHorizontal } from 'lucide-react-native';
+
+import DashboardScreen from './DashboardScreen';
+import ProductsScreen from './ProductsScreen';
+import SalesScreen from './SalesScreen';
+import DebtsScreen from './DebtsScreen';
+import MoreScreen from './MoreScreen';
+import ShopsScreen from './ShopsScreen';
+import CategoriesScreen from './CategoriesScreen';
+import StockManagementScreen from './StockManagementScreen';
+import SalesHistoryScreen from './SalesHistoryScreen';
+
+const Tab = createBottomTabNavigator();
+const Stack = createStackNavigator();
+
+interface NavigationProps {
+  setUserToken: (token: string | null) => void;
+}
+
+const MoreStack: React.FC<NavigationProps> = ({ setUserToken }) => (
+  <Stack.Navigator>
+    <Stack.Screen name="MoreMain" options={{ title: 'Yana' }}>
+      {(props) => <MoreScreen {...props} setUserToken={setUserToken} />}
+    </Stack.Screen>
+    <Stack.Screen name="Shops" component={ShopsScreen} options={{ title: 'Do\'konlar' }} />
+    <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Kategoriyalar' }} />
+    <Stack.Screen name="Stock" component={StockManagementScreen} options={{ title: 'Ombor boshqaruvi' }} />
+    <Stack.Screen name="SalesHistory" component={SalesHistoryScreen} options={{ title: 'Sotuvlar tarixi' }} />
+  </Stack.Navigator>
+);
+
+const HomeScreen: React.FC<NavigationProps> = ({ setUserToken }) => {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ color, size }) => {
+          if (route.name === 'Bosh sahifa') return <LayoutDashboard color={color} size={size} />;
+          if (route.name === 'Mahsulotlar') return <Package color={color} size={size} />;
+          if (route.name === 'Kassa') return <ShoppingCart color={color} size={size} />;
+          if (route.name === 'Qarzlar') return <Banknote color={color} size={size} />;
+          if (route.name === 'Yana') return <MoreHorizontal color={color} size={size} />;
+          return null;
+        },
+        tabBarActiveTintColor: '#6200ee',
+        tabBarInactiveTintColor: 'gray',
+        headerShown: route.name !== 'Yana',
+        tabBarHideOnKeyboard: true,
+      })}
+    >
+      <Tab.Screen name="Bosh sahifa" component={DashboardScreen} />
+      <Tab.Screen name="Mahsulotlar" component={ProductsScreen} />
+      <Tab.Screen name="Kassa" component={SalesScreen} />
+      <Tab.Screen name="Qarzlar" component={DebtsScreen} />
+      <Tab.Screen name="Yana">
+        {(props) => <MoreStack {...props} setUserToken={setUserToken} />}
+      </Tab.Screen>
+    </Tab.Navigator>
+  );
+};
+
+export default HomeScreen;
