@@ -102,7 +102,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
     if (!form.name || !form.price) {
       Alert.alert(
         "Xatolik",
-        "Iltimos, majburiy maydonlarni to'ldiring (Nomi, Narxi)"
+        "Iltimos, majburiy maydonlarni to'ldiring (Nomi, Narxi)",
       );
       return;
     }
@@ -343,13 +343,11 @@ const ProductsScreen = ({ route, navigation }: any) => {
         </KeyboardAvoidingView>
       </MinimalModal>
 
-      <Portal>
-        <BarcodeScannerModal
-          visible={scannerVisible}
-          onClose={() => setScannerVisible(false)}
-          onScan={(data) => setForm({ ...form, barcode: data })}
-        />
-      </Portal>
+      <BarcodeScannerModal
+        visible={scannerVisible}
+        onClose={() => setScannerVisible(false)}
+        onScan={(data) => setForm({ ...form, barcode: data })}
+      />
 
       <FAB
         icon="plus"
