@@ -22,10 +22,11 @@ import {
   Divider,
   Menu,
   IconButton,
+  SegmentedButtons,
 } from "react-native-paper";
 import { debtService } from "../services/debt.service";
 import { Debt } from "../types";
-import { UserPlus, Banknote, X } from "lucide-react-native";
+import { UserPlus, Banknote, X, Pencil, Trash2 } from "lucide-react-native";
 import MinimalModal from "../components/MinimalModal";
 import Header from "../components/Header";
 
@@ -33,10 +34,18 @@ const DebtsScreen = () => {
   const [debts, setDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState("unpaid");
   const theme = useTheme();
+
+  const filteredDebts = debts.filter((d) => {
+    if (filter === "paid") return d.isPaid || d.amount === 0;
+    if (filter === "unpaid") return !d.isPaid && d.amount > 0;
+    return true;
+  });
 
   // Add Debt Modal State
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [form, setForm] = useState({
     customerName: "",
     amount: "",
@@ -64,23 +73,62 @@ const DebtsScreen = () => {
     fetchData();
   }, []);
 
-  const handleAddDebt = async () => {
+  const handleSaveDebt = async () => {
     if (!form.customerName || !form.amount) {
       Alert.alert("Xatolik", "Iltimos, barcha maydonlarni to'ldiring");
       return;
     }
     try {
-      await debtService.createDebt({
-        customerName: form.customerName,
-        amount: parseFloat(form.amount),
-        description: form.description,
-      });
+      if (editingDebt) {
+        await debtService.updateDebt(editingDebt.id, {
+          customerName: form.customerName,
+          amount: parseFloat(form.amount),
+          description: form.description,
+        });
+        Alert.alert("Muvaffaqiyatli", "Qarz tahrirlandi");
+      } else {
+        await debtService.createDebt({
+          customerName: form.customerName,
+          amount: parseFloat(form.amount),
+          description: form.description,
+        });
+        Alert.alert("Muvaffaqiyatli", "Qarz qo'shildi");
+      }
       setModalVisible(false);
       setForm({ customerName: "", amount: "", description: "" });
+      setEditingDebt(null);
       fetchData();
     } catch (error) {
-      Alert.alert("Xatolik", "Qarzni qo'shishda xatolik yuz berdi");
+      Alert.alert("Xatolik", "Amaliyotda xatolik yuz berdi");
     }
+  };
+
+  const openEditModal = (debt: Debt) => {
+    setEditingDebt(debt);
+    setForm({
+      customerName: debt.customerName,
+      amount: debt.amount.toString(),
+      description: debt.description || "",
+    });
+    setModalVisible(true);
+  };
+
+  const handleDelete = (id: number) => {
+    Alert.alert("O'chirish", "Haqiqatan ham bu qarzni o'chirmoqchimisiz?", [
+      { text: "Bekor qilish", style: "cancel" },
+      {
+        text: "O'chirish",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await debtService.deleteDebt(id);
+            fetchData();
+          } catch (error) {
+            Alert.alert("Xatolik", "O'chirishda xatolik yuz berdi");
+          }
+        },
+      },
+    ]);
   };
 
   const openPayModal = (debt: Debt) => {
@@ -111,18 +159,34 @@ const DebtsScreen = () => {
     >
       <Card.Content>
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
               {item.customerName}
             </Text>
+            <Chip
+              selectedColor={item.isPaid ? "green" : theme.colors.error}
+              style={{
+                backgroundColor: item.isPaid ? "#e8f5e9" : "#ffebee",
+                alignSelf: "flex-start",
+                marginTop: 4,
+              }}
+              textStyle={{ fontSize: 12 }}
+            >
+              {item.isPaid ? "To'langan" : "To'lanmagan"}
+            </Chip>
           </View>
-          <Chip
-            selectedColor={item.isPaid ? "green" : theme.colors.error}
-            style={{ backgroundColor: item.isPaid ? "#e8f5e9" : "#ffebee" }}
-            textStyle={{ fontSize: 12 }}
-          >
-            {item.isPaid ? "To'langan" : "To'lanmagan"}
-          </Chip>
+          <View style={{ flexDirection: "row" }}>
+            <IconButton
+              icon={() => <Pencil size={20} color={theme.colors.primary} />}
+              size={20}
+              onPress={() => openEditModal(item)}
+            />
+            <IconButton
+              icon={() => <Trash2 size={20} color={theme.colors.error} />}
+              size={20}
+              onPress={() => handleDelete(item.id)}
+            />
+          </View>
         </View>
         <Divider style={{ marginVertical: 8 }} />
         <View style={styles.amountContainer}>
@@ -168,26 +232,42 @@ const DebtsScreen = () => {
       {loading && !refreshing ? (
         <ActivityIndicator style={styles.loader} size="large" />
       ) : (
-        <FlatList
-          data={debts}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderItem}
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            fetchData();
-          }}
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text
-                style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}
-              >
-                Qarzlar topilmadi
-              </Text>
-            </View>
-          }
-        />
+        <View style={{ flex: 1 }}>
+          <View style={{ padding: 16, paddingBottom: 0 }}>
+            <SegmentedButtons
+              value={filter}
+              onValueChange={setFilter}
+              buttons={[
+                { value: "all", label: "Barchasi" },
+                { value: "unpaid", label: "To'lanmagan" },
+                { value: "paid", label: "To'langan" },
+              ]}
+            />
+          </View>
+          <FlatList
+            data={filteredDebts}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={renderItem}
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              fetchData();
+            }}
+            contentContainerStyle={styles.list}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Text
+                  style={[
+                    styles.empty,
+                    { color: theme.colors.onSurfaceVariant },
+                  ]}
+                >
+                  Qarzlar topilmadi
+                </Text>
+              </View>
+            }
+          />
+        </View>
       )}
 
       <Portal>
@@ -195,7 +275,7 @@ const DebtsScreen = () => {
         <MinimalModal
           visible={modalVisible}
           onClose={() => setModalVisible(false)}
-          title="Yangi qarz"
+          title={editingDebt ? "Qarzni tahrirlash" : "Yangi qarz"}
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -229,11 +309,11 @@ const DebtsScreen = () => {
 
               <Button
                 mode="contained"
-                onPress={handleAddDebt}
+                onPress={handleSaveDebt}
                 style={styles.saveBtn}
                 contentStyle={{ height: 50 }}
               >
-                Qarzni qo'shish
+                {editingDebt ? "Saqlash" : "Qarzni qo'shish"}
               </Button>
             </View>
           </KeyboardAvoidingView>
@@ -268,7 +348,11 @@ const DebtsScreen = () => {
         icon="plus"
         style={[styles.fab, { backgroundColor: theme.colors.primary }]}
         color="white"
-        onPress={() => setModalVisible(true)}
+        onPress={() => {
+          setEditingDebt(null);
+          setForm({ customerName: "", amount: "", description: "" });
+          setModalVisible(true);
+        }}
       />
     </SafeAreaView>
   );

@@ -23,6 +23,7 @@ import {
 } from "react-native-paper";
 import { statisticsService } from "../services/statistics.service";
 import { saleService } from "../services/sale.service";
+import { productService } from "../services/product.service";
 import {
   Package,
   TrendingDown,
@@ -50,6 +51,7 @@ const DashboardScreen = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [topSelling, setTopSelling] = useState<any[]>([]);
   const [categoryStats, setCategoryStats] = useState<any[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [period, setPeriod] = useState("month");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -73,14 +75,20 @@ const DashboardScreen = () => {
     try {
       await authService.getUser();
       const { startDate, endDate } = getDateRange(period);
-      const [dashboardData, topData, catData] = await Promise.all([
+      const [dashboardData, topData, catData, allProducts] = await Promise.all([
         statisticsService.getDashboardStats(startDate, endDate),
         statisticsService.getTopSelling(),
         statisticsService.getCategoryStats(),
+        productService.getProducts(),
       ]);
       setStats(dashboardData);
       setTopSelling(topData);
       setCategoryStats(catData);
+      setLowStockProducts(
+        allProducts
+          .filter((p: any) => p.quantity <= 5)
+          .sort((a: any, b: any) => a.quantity - b.quantity),
+      );
     } catch (error) {
       console.error(error);
     } finally {
@@ -275,7 +283,7 @@ const DashboardScreen = () => {
                         variant="labelSmall"
                         style={{ color: theme.colors.onSurfaceVariant }}
                       >
-                        dona
+                        {product.unit || (!product.barcode ? "kg" : "dona")}
                       </Text>
                     </View>
                   )}
@@ -401,6 +409,87 @@ const DashboardScreen = () => {
                 />
                 {index < stats.recentSales.length - 1 && (
                   <Divider style={{ marginLeft: 72 }} />
+                )}
+              </View>
+            ))
+          )}
+        </Surface>
+
+        <View style={styles.sectionHeader}>
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Kam qolgan mahsulotlar
+          </Text>
+        </View>
+
+        <Surface
+          style={[
+            styles.surfaceCard,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+              borderWidth: 1,
+            },
+          ]}
+          elevation={0}
+        >
+          {lowStockProducts.length === 0 ? (
+            <Text style={styles.emptyText}>Barcha mahsulotlar yetarli</Text>
+          ) : (
+            lowStockProducts.slice(0, 5).map((product, index) => (
+              <View key={product.id}>
+                <List.Item
+                  title={product.name}
+                  description={product.category?.name || "Kategoriyasiz"}
+                  left={(props) => (
+                    <View
+                      style={[
+                        styles.rankBadge,
+                        {
+                          backgroundColor: theme.colors.errorContainer,
+                          marginLeft: 16,
+                          marginRight: 8,
+                          minWidth: 40,
+                          paddingHorizontal: 4,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontWeight: "bold",
+                          color: theme.colors.error,
+                          textAlign: "center",
+                        }}
+                      >
+                        {product.quantity}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          color: theme.colors.error,
+                          textAlign: "center",
+                        }}
+                      >
+                        {product.unit || (!product.barcode ? "kg" : "dona")}
+                      </Text>
+                    </View>
+                  )}
+                  right={() => (
+                    <View style={styles.soldContainer}>
+                      <Text
+                        variant="titleMedium"
+                        style={{
+                          fontWeight: "bold",
+                          color: theme.colors.error,
+                        }}
+                      >
+                        Kam qoldi
+                      </Text>
+                    </View>
+                  )}
+                  titleStyle={{ fontWeight: "700" }}
+                />
+                {index < Math.min(lowStockProducts.length, 5) - 1 && (
+                  <Divider style={{ marginLeft: 56 }} />
                 )}
               </View>
             ))

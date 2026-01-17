@@ -23,6 +23,7 @@ export interface Product {
   price: number;
   costPrice?: number;
   quantity: number;
+  unit?: string; // 'dona' or 'kg'
   barcode?: string;
   boxBarcode?: string;
   shopId: number;

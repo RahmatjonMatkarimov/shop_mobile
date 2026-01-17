@@ -26,5 +26,23 @@ export const debtService = {
     } catch (error: any) {
       throw error.response?.data || error.message;
     }
+  },
+
+  async updateDebt(id: number, data: any) {
+    try {
+      const response = await api.patch(`/debts/${id}`, data);
+      return response.data;
+    } catch (error: any) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  async deleteDebt(id: number) {
+    try {
+      const response = await api.delete(`/debts/${id}`);
+      return response.data;
+    } catch (error: any) {
+      throw error.response?.data || error.message;
+    }
   }
 };

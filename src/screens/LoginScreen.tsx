@@ -1,70 +1,166 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { TextInput, Button, Text, Surface, useTheme } from 'react-native-paper';
-import { authService } from '../services/auth.service';
-import { KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
+import React, { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { TextInput, Button, Text, Surface, useTheme } from "react-native-paper";
+import { authService } from "../services/auth.service";
+import { KeyboardAvoidingView, ScrollView, Platform } from "react-native";
 
 interface LoginScreenProps {
-// ... existing interface ...
+  // ... existing interface ...
   setUserToken: (token: string | null) => void;
 }
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  /* ... inside LoginScreen component ... */
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [shopName, setShopName] = useState("");
+  const [isLogin, setIsLogin] = useState(true);
+
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const theme = useTheme();
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      setError('Iltimos, barcha maydonlarni to\'ldiring');
+  const handleAuth = async () => {
+    if (!email || !password || (!isLogin && (!name || !shopName))) {
+      setError("Iltimos, barcha maydonlarni to'ldiring");
       return;
     }
 
     setLoading(true);
-    setError('');
-    console.log('Attempting login for:', email);
+    setError("");
+
     try {
-      const data = await authService.login(email, password);
-      console.log('Login response data received:', data ? 'Yes' : 'No');
-      if (data && data.access_token) {
-        console.log('Login successful, setting token...');
-        setUserToken(data.access_token);
+      if (isLogin) {
+        console.log("Attempting login for:", email);
+        const data = await authService.login(email, password);
+        if (data && data.access_token) {
+          setUserToken(data.access_token);
+        } else {
+          setError(data.message || "Kirishda xatolik");
+        }
       } else {
-        console.warn('Login responded but no token found in:', data);
-        setError('Kirishda xatolik: Serverdan noto\'g\'ri javob');
+        console.log("Attempting registration for:", email);
+        await authService.register({ email, password, name, shopName });
+        // Auto-login after register
+        const data = await authService.login(email, password);
+        if (data && data.access_token) {
+          setUserToken(data.access_token);
+        }
       }
     } catch (err: any) {
-      console.error('Login error caught:', err);
-      setError(err.message || 'Kirishda xatolik. Iltimos, ma\'lumotlarni tekshiring.');
+      console.error("Auth error:", err);
+      setError(err.message || "Xatolik yuz berdi");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} centerContent={true} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        centerContent={true}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.headerContainer}>
-          <View style={[styles.iconContainer, { backgroundColor: theme.colors.primary + '15' }]}>
-             <View style={[styles.innerIcon, { backgroundColor: theme.colors.primary }]}>
-                <Text style={{ color: 'white', fontSize: 24, fontWeight: 'bold' }}>S</Text>
-             </View>
+          <View
+            style={[
+              styles.iconContainer,
+              { backgroundColor: theme.colors.primary + "15" },
+            ]}
+          >
+            <View
+              style={[
+                styles.innerIcon,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <Text
+                style={{ color: "white", fontSize: 24, fontWeight: "bold" }}
+              >
+                S
+              </Text>
+            </View>
           </View>
-          <Text variant="headlineMedium" style={[styles.title, { color: theme.colors.onSurface }]}>Xush kelibsiz</Text>
-          <Text variant="bodyLarge" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>Tizimga kirish uchun ma'lumotlarni kiriting</Text>
+          <Text
+            variant="headlineMedium"
+            style={[styles.title, { color: theme.colors.onSurface }]}
+          >
+            {isLogin ? "Xush kelibsiz" : "Ro'yxatdan o'tish"}
+          </Text>
+          <Text
+            variant="bodyLarge"
+            style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
+          >
+            {isLogin
+              ? "Tizimga kirish uchun ma'lumotlarni kiriting"
+              : "Yangi hisob yaratish uchun to'ldiring"}
+          </Text>
         </View>
 
-        <Surface style={[styles.surface, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
+        <Surface
+          style={[
+            styles.surface,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+              borderWidth: 1,
+            },
+          ]}
+          elevation={0}
+        >
           {error ? (
-            <Surface style={[styles.errorContainer, { backgroundColor: theme.colors.error + '10' }]} elevation={0}>
-              <Text style={[styles.error, { color: theme.colors.error }]}>{error}</Text>
+            <Surface
+              style={[
+                styles.errorContainer,
+                { backgroundColor: theme.colors.error + "10" },
+              ]}
+              elevation={0}
+            >
+              <Text style={[styles.error, { color: theme.colors.error }]}>
+                {error}
+              </Text>
             </Surface>
           ) : null}
+
+          {!isLogin && (
+            <>
+              <TextInput
+                label="Ism"
+                placeholder="Ismingiz"
+                value={name}
+                onChangeText={setName}
+                mode="outlined"
+                outlineStyle={styles.inputOutline}
+                style={styles.input}
+                left={
+                  <TextInput.Icon
+                    icon="account-outline"
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                }
+              />
+              <TextInput
+                label="Do'kon nomi"
+                placeholder="Do'koningiz nomi"
+                value={shopName}
+                onChangeText={setShopName}
+                mode="outlined"
+                outlineStyle={styles.inputOutline}
+                style={styles.input}
+                left={
+                  <TextInput.Icon
+                    icon="store-outline"
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                }
+              />
+            </>
+          )}
 
           <TextInput
             label="Email"
@@ -76,7 +172,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
             keyboardType="email-address"
             outlineStyle={styles.inputOutline}
             style={styles.input}
-            left={<TextInput.Icon icon="email-outline" color={theme.colors.onSurfaceVariant} />}
+            left={
+              <TextInput.Icon
+                icon="email-outline"
+                color={theme.colors.onSurfaceVariant}
+              />
+            }
           />
 
           <TextInput
@@ -88,19 +189,33 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
             secureTextEntry={true}
             outlineStyle={styles.inputOutline}
             style={styles.input}
-            left={<TextInput.Icon icon="lock-outline" color={theme.colors.onSurfaceVariant} />}
+            left={
+              <TextInput.Icon
+                icon="lock-outline"
+                color={theme.colors.onSurfaceVariant}
+              />
+            }
           />
 
           <Button
             mode="contained"
-            onPress={handleLogin}
+            onPress={handleAuth}
             loading={loading}
             disabled={loading}
             style={styles.button}
             contentStyle={styles.buttonContent}
             labelStyle={styles.buttonLabel}
           >
-            Kirish
+            {isLogin ? "Kirish" : "Ro'yxatdan o'tish"}
+          </Button>
+
+          <Button
+            onPress={() => setIsLogin(!isLogin)}
+            style={{ marginTop: 16 }}
+          >
+            {isLogin
+              ? "Hisobingiz yo'qmi? Ro'yxatdan o'tish"
+              : "Hisobingiz bormi? Kirish"}
           </Button>
         </Surface>
       </ScrollView>
@@ -115,48 +230,48 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     padding: 24,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   headerContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   iconContainer: {
     width: 80,
     height: 80,
     borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 20,
   },
   innerIcon: {
     width: 50,
     height: 50,
     borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   surface: {
     padding: 24,
     borderRadius: 32,
     maxWidth: 450,
-    width: '100%',
-    alignSelf: 'center',
+    width: "100%",
+    alignSelf: "center",
     // border width handled in inline style to dynamic theme
   },
   title: {
-    fontWeight: '900',
+    fontWeight: "900",
     marginBottom: 4,
     letterSpacing: -0.5,
   },
   subtitle: {
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 8,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   input: {
     marginBottom: 16,
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
   inputOutline: {
     borderRadius: 16,
@@ -170,7 +285,7 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   errorContainer: {
     padding: 12,
@@ -178,14 +293,14 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   error: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
     marginTop: 24,
   },
 });

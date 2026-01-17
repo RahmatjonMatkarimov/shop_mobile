@@ -25,6 +25,7 @@ import {
   IconButton,
   Menu,
   useTheme,
+  SegmentedButtons,
 } from "react-native-paper";
 import { productService } from "../services/product.service";
 import { categoryService } from "../services/category.service";
@@ -59,6 +60,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
     costPrice: "",
     barcode: "",
     quantity: "0",
+    unit: "dona",
     categoryId: categoryIdParam || 0,
   });
 
@@ -110,7 +112,8 @@ const ProductsScreen = ({ route, navigation }: any) => {
       name: form.name,
       price: parseFloat(form.price),
       costPrice: form.costPrice ? parseFloat(form.costPrice) : undefined,
-      quantity: parseInt(form.quantity),
+      quantity: parseFloat(form.quantity),
+      unit: form.unit,
       categoryId: form.categoryId || undefined,
       barcode: form.barcode || undefined,
     };
@@ -136,6 +139,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
       costPrice: p.costPrice?.toString() || "",
       barcode: p.barcode || "",
       quantity: p.quantity.toString(),
+      unit: p.unit || "dona",
       categoryId: p.categoryId || 0,
     });
     setModalVisible(true);
@@ -220,7 +224,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
               <Card.Title
                 title={item.name}
                 titleVariant="titleMedium"
-                subtitle={`Miqdor: ${item.quantity} | $${item.price}`}
+                subtitle={`Miqdor: ${item.quantity} ${item.unit || (!item.barcode ? "kg" : "dona")} | $${item.price}`}
                 right={(props) => (
                   <View style={styles.cardActions}>
                     <IconButton
@@ -252,6 +256,19 @@ const ProductsScreen = ({ route, navigation }: any) => {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView>
+            <Text variant="labelMedium" style={{ marginBottom: 8 }}>
+              Mahsulot turi
+            </Text>
+            <SegmentedButtons
+              value={form.unit}
+              onValueChange={(val) => setForm({ ...form, unit: val })}
+              buttons={[
+                { value: "dona", label: "Shtrix-kod" },
+                { value: "kg", label: "Og'irlik (Kg)" },
+              ]}
+              style={{ marginBottom: 16 }}
+            />
+
             <TextInput
               label="Nomi *"
               value={form.name}
@@ -277,21 +294,25 @@ const ProductsScreen = ({ route, navigation }: any) => {
                 mode="outlined"
               />
             </View>
+            {form.unit === "dona" && (
+              <TextInput
+                label="Shtrix-kod"
+                value={form.barcode}
+                onChangeText={(t) => setForm({ ...form, barcode: t })}
+                style={styles.input}
+                mode="outlined"
+                right={
+                  <TextInput.Icon
+                    icon="camera"
+                    onPress={() => setScannerVisible(true)}
+                  />
+                }
+              />
+            )}
             <TextInput
-              label="Shtrix-kod"
-              value={form.barcode}
-              onChangeText={(t) => setForm({ ...form, barcode: t })}
-              style={styles.input}
-              mode="outlined"
-              right={
-                <TextInput.Icon
-                  icon="camera"
-                  onPress={() => setScannerVisible(true)}
-                />
+              label={
+                form.unit === "kg" ? "Boshlang'ich og'irlik (kg)" : "Miqdor"
               }
-            />
-            <TextInput
-              label="Boshlang'ich miqdor"
               value={form.quantity}
               onChangeText={(t) => setForm({ ...form, quantity: t })}
               style={styles.input}
@@ -363,6 +384,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
             costPrice: "",
             barcode: "",
             quantity: "0",
+            unit: "dona", 
             categoryId: categoryIdParam || 0,
           });
           setModalVisible(true);
