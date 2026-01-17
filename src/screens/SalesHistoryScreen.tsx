@@ -74,7 +74,7 @@ const SalesHistoryScreen = ({ navigation }: any) => {
             }
           },
         },
-      ]
+      ],
     );
   };
 
@@ -119,16 +119,13 @@ const SalesHistoryScreen = ({ navigation }: any) => {
         {isExpanded && (
           <Card.Content>
             <Divider style={{ marginVertical: 8 }} />
-            <Text
-              variant="labelLarge"
-              style={{ color: theme.colors.primary, marginBottom: 8 }}
-            >
-              {item.shop?.name || "Noma'lum do'kon"}
-            </Text>
+
             {item.items.map((subItem: any, idx: number) => (
               <View key={idx} style={styles.detailRow}>
                 <Text style={{ flex: 1 }}>
-                  {subItem.product?.name || "Mahsulot o'chirilgan"}
+                  {subItem.product?.name ||
+                    subItem.productName ||
+                    "Mahsulot o'chirilgan"}
                 </Text>
                 <Text style={{ marginHorizontal: 8 }}>
                   {subItem.quantity || 0}x
@@ -152,15 +149,7 @@ const SalesHistoryScreen = ({ navigation }: any) => {
       <Header
         title="Sotuvlar Tarixi"
         subtitle="Sotilgan mahsulotlar ro'yxati"
-        leftComponent={
-          <IconButton
-            icon={() => (
-              <ChevronLeft size={24} color={theme.colors.onSurface} />
-            )}
-            size={24}
-            onPress={() => navigation.goBack()}
-          />
-        }
+        isBack={true}
         rightComponent={
           <IconButton
             icon={() => <Trash2 size={20} color={theme.colors.error} />}

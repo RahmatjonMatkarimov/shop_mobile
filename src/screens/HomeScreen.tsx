@@ -1,17 +1,25 @@
-import React from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
-import { LayoutDashboard, Package, ShoppingCart, Banknote, MoreHorizontal, Layers } from 'lucide-react-native';
+import React from "react";
+import { useTheme } from "react-native-paper";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createStackNavigator } from "@react-navigation/stack";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
+  Banknote,
+  MoreHorizontal,
+  Layers,
+} from "lucide-react-native";
 
-import DashboardScreen from './DashboardScreen';
-import ProductsScreen from './ProductsScreen';
-import SalesScreen from './SalesScreen';
-import DebtsScreen from './DebtsScreen';
-import MoreScreen from './MoreScreen';
+import DashboardScreen from "./DashboardScreen";
+import ProductsScreen from "./ProductsScreen";
+import SalesScreen from "./SalesScreen";
+import DebtsScreen from "./DebtsScreen";
+import MoreScreen from "./MoreScreen";
 
-import CategoriesScreen from './CategoriesScreen';
-import StockManagementScreen from './StockManagementScreen';
-import SalesHistoryScreen from './SalesHistoryScreen';
+import CategoriesScreen from "./CategoriesScreen";
+import StockManagementScreen from "./StockManagementScreen";
+import SalesHistoryScreen from "./SalesHistoryScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -22,39 +30,78 @@ interface NavigationProps {
 
 const MoreStack: React.FC<NavigationProps> = ({ setUserToken }) => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="MoreMain" options={{ title: 'Yana' }}>
+    <Stack.Screen name="MoreMain" options={{ title: "Yana" }}>
       {(props) => <MoreScreen {...props} setUserToken={setUserToken} />}
     </Stack.Screen>
-    <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Kategoriyalar' }} />
-    <Stack.Screen name="CategoryProducts" component={ProductsScreen} options={({ route }: any) => ({ title: route.params?.categoryName || 'Mahsulotlar' })} />
-    <Stack.Screen name="Stock" component={StockManagementScreen} options={{ title: 'Ombor boshqaruvi' }} />
-    <Stack.Screen name="SalesHistory" component={SalesHistoryScreen} options={{ title: 'Sotuvlar tarixi' }} />
+    <Stack.Screen
+      name="Categories"
+      component={CategoriesScreen}
+      options={{ title: "Kategoriyalar" }}
+    />
+    <Stack.Screen
+      name="CategoryProducts"
+      component={ProductsScreen}
+      options={({ route }: any) => ({
+        title: route.params?.categoryName || "Mahsulotlar",
+      })}
+    />
+    <Stack.Screen
+      name="Stock"
+      component={StockManagementScreen}
+      options={{ title: "Ombor boshqaruvi" }}
+    />
+    <Stack.Screen
+      name="SalesHistory"
+      component={SalesHistoryScreen}
+      options={{ title: "Sotuvlar tarixi" }}
+    />
   </Stack.Navigator>
 );
 
 const CategoriesStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="CategoriesMain" component={CategoriesScreen} options={{ title: 'Kategoriyalar' }} />
-    <Stack.Screen name="CategoryProducts" component={ProductsScreen} options={({ route }: any) => ({ title: route.params?.categoryName || 'Mahsulotlar' })} />
+    <Stack.Screen
+      name="CategoriesMain"
+      component={CategoriesScreen}
+      options={{ title: "Kategoriyalar" }}
+    />
+    <Stack.Screen
+      name="CategoryProducts"
+      component={ProductsScreen}
+      options={({ route }: any) => ({
+        title: route.params?.categoryName || "Mahsulotlar",
+      })}
+    />
   </Stack.Navigator>
 );
 
 const HomeScreen: React.FC<NavigationProps> = ({ setUserToken }) => {
+  const theme = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => {
-          if (route.name === 'Bosh sahifa') return <LayoutDashboard color={color} size={size} />;
-          if (route.name === 'Kategoriyalar') return <Layers color={color} size={size} />;
-          if (route.name === 'Kassa') return <ShoppingCart color={color} size={size} />;
-          if (route.name === 'Qarzlar') return <Banknote color={color} size={size} />;
-          if (route.name === 'Yana') return <MoreHorizontal color={color} size={size} />;
+          if (route.name === "Bosh sahifa")
+            return <LayoutDashboard color={color} size={size} />;
+          if (route.name === "Kategoriyalar")
+            return <Layers color={color} size={size} />;
+          if (route.name === "Kassa")
+            return <ShoppingCart color={color} size={size} />;
+          if (route.name === "Qarzlar")
+            return <Banknote color={color} size={size} />;
+          if (route.name === "Yana")
+            return <MoreHorizontal color={color} size={size} />;
           return null;
         },
-        tabBarActiveTintColor: '#6200ee',
-        tabBarInactiveTintColor: 'gray',
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
         headerShown: false, // Stack handles header for Categories
         tabBarHideOnKeyboard: true,
+        tabBarStyle: {
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.outlineVariant,
+        },
       })}
     >
       <Tab.Screen name="Bosh sahifa" component={DashboardScreen} />

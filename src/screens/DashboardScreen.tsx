@@ -8,6 +8,7 @@ import {
   Platform,
   Dimensions,
 } from "react-native";
+import { CustomColors } from "../theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Text,
@@ -42,6 +43,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { authService } from "../services/auth.service";
 import { useState, useEffect } from "react";
 import StatCard from "../components/StatCard";
+import { categoryService } from "../services/category.service";
 import Header from "../components/Header";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,12 +52,13 @@ const DashboardScreen = () => {
   const insets = useSafeAreaInsets();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [topSelling, setTopSelling] = useState<any[]>([]);
-  const [categoryStats, setCategoryStats] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
   const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [period, setPeriod] = useState("month");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const theme = useTheme();
+  const colors = CustomColors[theme.dark ? "dark" : "light"];
 
   const docDir =
     FileSystem.documentDirectory || FileSystem.cacheDirectory || "";
@@ -75,15 +78,16 @@ const DashboardScreen = () => {
     try {
       await authService.getUser();
       const { startDate, endDate } = getDateRange(period);
-      const [dashboardData, topData, catData, allProducts] = await Promise.all([
-        statisticsService.getDashboardStats(startDate, endDate),
-        statisticsService.getTopSelling(),
-        statisticsService.getCategoryStats(),
-        productService.getProducts(),
-      ]);
+      const [dashboardData, topData, categoriesData, allProducts] =
+        await Promise.all([
+          statisticsService.getDashboardStats(startDate, endDate),
+          statisticsService.getTopSelling(),
+          categoryService.getCategories(),
+          productService.getProducts(),
+        ]);
       setStats(dashboardData);
       setTopSelling(topData);
-      setCategoryStats(catData);
+      setCategories(categoriesData);
       setLowStockProducts(
         allProducts
           .filter((p: any) => p.quantity <= 5)
@@ -189,14 +193,14 @@ const DashboardScreen = () => {
               title="Jami tushum"
               value={`${stats?.totalRevenue?.toLocaleString() || "0"} SO'M`}
               icon={Wallet}
-              colors={["#4f46e5"]}
+              colors={[theme.colors.primary]}
               style={styles.card}
             />
             <StatCard
               title="Kirim narxi"
               value={`${stats?.totalExpense?.toLocaleString() || "0"} SO'M`}
               icon={TrendingDown}
-              colors={["#f59e0b"]}
+              colors={[colors.warning]}
               style={styles.card}
             />
           </View>
@@ -205,14 +209,14 @@ const DashboardScreen = () => {
               title="Sof foyda"
               value={`${stats?.totalProfit?.toLocaleString() || "0"} SO'M`}
               icon={TrendingUp}
-              colors={["#10b981"]}
+              colors={[colors.success]}
               style={styles.card}
             />
             <StatCard
               title="Qarzlar"
               value={`${stats?.totalDebts?.toLocaleString() || "0"} SO'M`}
               icon={LayoutGrid}
-              colors={["#e11d48"]}
+              colors={[theme.colors.error]}
               style={styles.card}
             />
           </View>
@@ -250,7 +254,9 @@ const DashboardScreen = () => {
                         {
                           backgroundColor:
                             index < 3
-                              ? theme.colors.primaryContainer
+                              ? theme.dark
+                                ? theme.colors.primary + "30"
+                                : theme.colors.primaryContainer
                               : theme.colors.surfaceVariant,
                         },
                       ]}
@@ -278,12 +284,14 @@ const DashboardScreen = () => {
                         }}
                       >
                         {product.soldQuantity}
-                      </Text>
-                      <Text
-                        variant="labelSmall"
-                        style={{ color: theme.colors.onSurfaceVariant }}
-                      >
-                        {product.unit || (!product.barcode ? "kg" : "dona")}
+                        <Text
+                          variant="labelSmall"
+                          style={{ color: theme.colors.onSurfaceVariant }}
+                        >
+                          {" " +
+                            (product.unit ||
+                              (!product.barcode ? "kg" : "dona"))}
+                        </Text>
                       </Text>
                     </View>
                   )}
@@ -299,7 +307,7 @@ const DashboardScreen = () => {
 
         <View style={styles.sectionHeader}>
           <Text variant="titleLarge" style={styles.sectionTitle}>
-            Kategoriyalar ulushi
+            Kategoriyalar
           </Text>
         </View>
 
@@ -314,100 +322,40 @@ const DashboardScreen = () => {
           ]}
           elevation={0}
         >
-          <View style={{ padding: 16 }}>
-            {categoryStats.length === 0 ? (
-              <Text style={styles.emptyText}>Ma'lumot mavjud emas</Text>
-            ) : (
-              categoryStats.map((cat, index) => (
-                <View
-                  key={cat.id}
-                  style={{
-                    marginBottom: index < categoryStats.length - 1 ? 20 : 0,
-                  }}
-                >
-                  <View style={styles.categoryInfo}>
-                    <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                      {cat.name}
-                    </Text>
-                    <Text variant="labelSmall" style={{ fontWeight: "bold" }}>
-                      {cat.productCount} ta
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.progressBarBG,
-                      { backgroundColor: theme.colors.surfaceVariant },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.progressFill,
-                        {
-                          backgroundColor: theme.colors.primary,
-                          width: `${Math.min(100, (cat.productCount / (stats?.totalProducts || 1)) * 100)}%`,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              ))
-            )}
-          </View>
-        </Surface>
-
-        <View style={styles.sectionHeader}>
-          <Text variant="titleLarge" style={styles.sectionTitle}>
-            So'nggi savdolar
-          </Text>
-        </View>
-
-        <Surface
-          style={[
-            styles.surfaceCard,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.outlineVariant,
-              borderWidth: 1,
-            },
-          ]}
-          elevation={0}
-        >
-          {!stats?.recentSales || stats.recentSales.length === 0 ? (
-            <Text style={styles.emptyText}>Hozircha sotuvlar yo'q</Text>
+          {categories.length === 0 ? (
+            <Text style={styles.emptyText}>Kategoriyalar mavjud emas</Text>
           ) : (
-            stats.recentSales.map((sale: any, index: number) => (
-              <View key={sale.id}>
+            categories.map((category, index) => (
+              <View key={category.id}>
                 <List.Item
-                  title={`Sotuv #${sale.id}`}
-                  description={
-                    new Date(sale.createdAt).toLocaleDateString() +
-                    " " +
-                    new Date(sale.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  }
+                  title={category.name}
                   left={(props) => (
                     <Avatar.Icon
                       {...props}
-                      icon="cart-outline"
+                      icon="shape-outline"
                       size={40}
                       style={{
-                        backgroundColor: theme.colors.secondaryContainer,
+                        backgroundColor: theme.colors.tertiaryContainer,
+                        marginLeft: 12,
                       }}
-                      color={theme.colors.secondary}
+                      color={theme.colors.tertiary}
                     />
                   )}
                   right={() => (
                     <View style={styles.amountBadge}>
-                      <Text style={{ fontWeight: "800", color: "#10b981" }}>
-                        +{sale.totalAmount.toLocaleString()} SO'M
+                      <Text
+                        style={{
+                          fontWeight: "800",
+                          color: theme.colors.primary,
+                        }}
+                      >
+                        {category._count?.products || 0} ta mahsulot
                       </Text>
                     </View>
                   )}
                   titleStyle={{ fontWeight: "700" }}
                 />
-                {index < stats.recentSales.length - 1 && (
+                {index < categories.length - 1 && (
                   <Divider style={{ marginLeft: 72 }} />
                 )}
               </View>
@@ -445,18 +393,15 @@ const DashboardScreen = () => {
                       style={[
                         styles.rankBadge,
                         {
-                          backgroundColor: theme.colors.errorContainer,
-                          marginLeft: 16,
-                          marginRight: 8,
-                          minWidth: 40,
-                          paddingHorizontal: 4,
+                          backgroundColor: theme.colors.error,
                         },
                       ]}
                     >
                       <Text
                         style={{
+                          fontSize: 12,
                           fontWeight: "bold",
-                          color: theme.colors.error,
+                          color: "white",
                           textAlign: "center",
                         }}
                       >
@@ -465,7 +410,7 @@ const DashboardScreen = () => {
                       <Text
                         style={{
                           fontSize: 10,
-                          color: theme.colors.error,
+                          color: "rgba(255,255,255,0.8)",
                           textAlign: "center",
                         }}
                       >
@@ -511,12 +456,12 @@ const styles = StyleSheet.create({
   segmentedButtons: { backgroundColor: "transparent" },
   grid: {
     flexDirection: "row",
-    gap: 12,
+    gap: 8,
     marginBottom: 12,
   },
   col: {
     flex: 1,
-    gap: 12,
+    gap: 8,
   },
   actionRow: {
     marginBottom: 16,
@@ -546,8 +491,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   rankBadge: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",

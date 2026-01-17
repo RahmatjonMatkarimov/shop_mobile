@@ -1,15 +1,24 @@
 import React, { useState } from "react";
-import { StyleSheet, View, ScrollView, Alert } from "react-native";
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+} from "react-native";
 import {
   Text,
   TextInput,
   Button,
-  Card,
-  List,
+  Surface,
   useTheme,
-  IconButton,
+  Avatar,
+  Divider,
 } from "react-native-paper";
-import { ChevronLeft } from "lucide-react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Package, Search, Plus, ScanLine } from "lucide-react-native";
 import { productService } from "../services/product.service";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import Header from "../components/Header";
@@ -21,6 +30,7 @@ const StockManagementScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const theme = useTheme();
 
   const handleScan = (data: string) => {
@@ -45,6 +55,16 @@ const StockManagementScreen = ({ navigation }: any) => {
       Alert.alert("Xatolik", "Mahsulot qidirishda xatolik yuz berdi");
     } finally {
       setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    if (barcode) {
+      searchProduct(barcode);
+    } else {
+      setTimeout(() => setRefreshing(false), 500);
     }
   };
 
@@ -54,7 +74,7 @@ const StockManagementScreen = ({ navigation }: any) => {
     try {
       await productService.updateProductStock(
         product.id,
-        parseInt(quantityToAdd)
+        parseInt(quantityToAdd),
       );
       Alert.alert("Muvaffaqiyatli", "Ombor muvaffaqiyatli yangilandi");
       setProduct(null);
@@ -68,108 +88,224 @@ const StockManagementScreen = ({ navigation }: any) => {
   };
 
   return (
-    <ScrollView
+    <SafeAreaView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
-      contentContainerStyle={styles.content}
+      edges={["top"]}
     >
       <Header
         title="Ombor Boshqaruvi"
         subtitle="Mahsulotlar sonini ko'paytirish"
-        leftComponent={
-          <IconButton
-            icon={() => (
-              <ChevronLeft size={24} color={theme.colors.onSurface} />
-            )}
-            size={24}
-            onPress={() => navigation.goBack()}
-          />
-        }
+        isBack={true}
       />
-      <Card style={styles.card}>
-        <Card.Content>
-          <Text variant="titleLarge" style={styles.title}>
-            Omborni to'ldirish
-          </Text>
-          <View style={styles.row}>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        <Surface
+          style={[
+            styles.searchCard,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
+          elevation={0}
+        >
+          <View style={styles.searchRow}>
             <TextInput
-              label="Shtrix-kodni skanerlang yoki kiriting"
+              label="Shtrix-kod"
               value={barcode}
               onChangeText={setBarcode}
               mode="outlined"
-              style={styles.input}
+              style={styles.searchInput}
               right={
                 <TextInput.Icon
-                  icon="camera"
+                  icon={() => (
+                    <ScanLine size={24} color={theme.colors.primary} />
+                  )}
                   onPress={() => setScannerVisible(true)}
                 />
               }
               onSubmitEditing={() => searchProduct()}
             />
             <Button
-              mode="contained"
+              mode="contained-tonal"
               onPress={() => searchProduct()}
               style={styles.searchBtn}
+              contentStyle={{ height: 50 }}
               loading={loading}
+              icon={() => (
+                <Search size={20} color={theme.colors.onSecondaryContainer} />
+              )}
             >
               Qidirish
             </Button>
           </View>
+        </Surface>
 
-          {product && (
-            <View
-              style={[
-                styles.productInfo,
-                { borderTopColor: theme.colors.outlineVariant },
-              ]}
-            >
-              <List.Item
-                title={product.name}
-                description={`Joriy miqdor: ${product.quantity} | Narxi: $${product.price}`}
-                left={(props) => (
-                  <List.Icon {...props} icon="package-variant" />
-                )}
+        {product && (
+          <Surface
+            style={[
+              styles.productCard,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+            elevation={0}
+          >
+            <View style={styles.productHeader}>
+              <Avatar.Icon
+                size={48}
+                icon="package-variant"
+                style={{ backgroundColor: theme.colors.secondaryContainer }}
+                color={theme.colors.secondary}
               />
+              <View style={styles.productTexts}>
+                <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
+                  {product.name}
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.outline }}
+                >
+                  Shtrix-kod: {product.barcode || "Mavjud emas"}
+                </Text>
+              </View>
+            </View>
+
+            <Divider style={styles.divider} />
+
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Text
+                  variant="labelMedium"
+                  style={{ color: theme.colors.outline }}
+                >
+                  Joriy miqdor
+                </Text>
+                <Text
+                  variant="headlineSmall"
+                  style={{ fontWeight: "bold", color: theme.colors.primary }}
+                >
+                  {product.quantity}
+                </Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text
+                  variant="labelMedium"
+                  style={{ color: theme.colors.outline }}
+                >
+                  Sotuv narxi
+                </Text>
+                <Text
+                  variant="headlineSmall"
+                  style={{ fontWeight: "bold", color: theme.colors.onSurface }}
+                >
+                  ${product.price}
+                </Text>
+              </View>
+            </View>
+
+            <Divider style={styles.divider} />
+
+            <Text variant="titleMedium" style={styles.actionTitle}>
+              Miqdor qo'shish
+            </Text>
+
+            <View style={styles.actionRow}>
               <TextInput
                 label="Qo'shiladigan miqdor"
                 value={quantityToAdd}
                 onChangeText={setQuantityToAdd}
                 mode="outlined"
                 keyboardType="numeric"
-                style={styles.input}
+                style={{ flex: 1 }}
               />
-              <Button
-                mode="contained"
-                onPress={handleUpdateStock}
-                loading={submitting}
-                disabled={submitting || !quantityToAdd}
-                style={styles.actionBtn}
-              >
-                Partiyani qabul qilish
-              </Button>
             </View>
-          )}
-        </Card.Content>
-      </Card>
+
+            <Button
+              mode="contained"
+              onPress={handleUpdateStock}
+              loading={submitting}
+              disabled={submitting || !quantityToAdd}
+              style={styles.submitBtn}
+              contentStyle={{ height: 50 }}
+              icon={() => <Plus size={20} color="white" />}
+            >
+              Qabul qilish
+            </Button>
+          </Surface>
+        )}
+      </ScrollView>
 
       <BarcodeScannerModal
         visible={scannerVisible}
         onClose={() => setScannerVisible(false)}
         onScan={handleScan}
       />
-    </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16 },
-  card: { borderRadius: 12 },
-  title: { marginBottom: 20, textAlign: "center", fontWeight: "bold" },
-  row: { flexDirection: "row", alignItems: "center" },
-  input: { flex: 1, marginBottom: 12 },
-  searchBtn: { marginLeft: 8, height: 50, justifyContent: "center" },
-  productInfo: { marginTop: 24, paddingTop: 24, borderTopWidth: 1 },
-  actionBtn: { marginTop: 16, height: 48, justifyContent: "center" },
+  searchCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  searchInput: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+  searchBtn: {
+    justifyContent: "center",
+    borderRadius: 12,
+  },
+  productCard: {
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  productHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  productTexts: {
+    flex: 1,
+  },
+  divider: {
+    marginVertical: 16,
+  },
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  statItem: {
+    alignItems: "center",
+  },
+  actionTitle: {
+    marginBottom: 12,
+    fontWeight: "700",
+  },
+  actionRow: {
+    marginBottom: 16,
+  },
+  submitBtn: {
+    borderRadius: 12,
+  },
 });
 
 export default StockManagementScreen;

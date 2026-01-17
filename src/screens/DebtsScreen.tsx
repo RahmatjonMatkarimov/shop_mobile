@@ -24,13 +24,14 @@ import {
   IconButton,
   SegmentedButtons,
 } from "react-native-paper";
+import { CustomColors } from "../theme";
 import { debtService } from "../services/debt.service";
 import { Debt } from "../types";
 import { UserPlus, Banknote, X, Pencil, Trash2 } from "lucide-react-native";
 import MinimalModal from "../components/MinimalModal";
 import Header from "../components/Header";
 
-const DebtsScreen = () => {
+const DebtsScreen = (props: any) => {
   const [debts, setDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -164,9 +165,17 @@ const DebtsScreen = () => {
               {item.customerName}
             </Text>
             <Chip
-              selectedColor={item.isPaid ? "green" : theme.colors.error}
+              selectedColor={
+                item.isPaid
+                  ? CustomColors[theme.dark ? "dark" : "light"].success
+                  : theme.colors.error
+              }
               style={{
-                backgroundColor: item.isPaid ? "#e8f5e9" : "#ffebee",
+                backgroundColor: item.isPaid
+                  ? theme.dark
+                    ? CustomColors.dark.success + "20"
+                    : "#e8f5e9"
+                  : theme.colors.errorContainer,
                 alignSelf: "flex-start",
                 marginTop: 4,
               }}

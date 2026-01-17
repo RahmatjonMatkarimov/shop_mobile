@@ -9,6 +9,7 @@ import {
   ScrollView,
   Platform,
   TouchableOpacity,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -22,10 +23,12 @@ import {
   useTheme,
   Avatar,
 } from "react-native-paper";
+import { CustomColors } from "../theme";
 import { categoryService } from "../services/category.service";
 import { Category } from "../types";
 import { Folder, Edit2, Trash2, ChevronRight } from "lucide-react-native";
 import MinimalModal from "../components/MinimalModal";
+import Header from "../components/Header";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -33,6 +36,7 @@ const CategoriesScreen = (props: any) => {
   const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [form, setForm] = useState({ name: "" });
@@ -46,12 +50,18 @@ const CategoriesScreen = (props: any) => {
       console.error(error);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchData();
+  };
 
   const handleSave = async () => {
     if (!form.name) return;
@@ -89,12 +99,15 @@ const CategoriesScreen = (props: any) => {
   };
 
   const getRandomColor = (name: string) => {
+    const isDark = theme.dark;
+    const semanticColors = CustomColors[isDark ? "dark" : "light"];
+
     const colors = [
       theme.colors.primary,
       theme.colors.secondary,
       theme.colors.error,
-      "#f59e0b",
-      "#10b981",
+      semanticColors.warning,
+      semanticColors.success,
     ];
     return colors[name.length % colors.length];
   };
@@ -104,6 +117,12 @@ const CategoriesScreen = (props: any) => {
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       edges={["top", "left", "right"]}
     >
+      <Header
+        title="Kategoriyalar"
+        subtitle="Mahsulot kategoriyalari"
+        isBack={(props.navigation as any)?.canGoBack?.()}
+      />
+
       {loading ? (
         <ActivityIndicator
           size="large"
@@ -115,6 +134,9 @@ const CategoriesScreen = (props: any) => {
           data={categories}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
           renderItem={({ item }) => (
             <Card
               style={[
@@ -209,7 +231,10 @@ const CategoriesScreen = (props: any) => {
         icon="plus"
         style={[
           styles.fab,
-          { backgroundColor: theme.colors.primary, bottom: insets.bottom - 20 },
+          {
+            backgroundColor: theme.colors.primary,
+            bottom: Math.max(20, insets.bottom - 16),
+          },
         ]}
         color="white"
         onPress={() => {
@@ -229,15 +254,16 @@ const styles = StyleSheet.create({
   cardContent: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 16,
+    marginRight: 12,
   },
   actions: { flexDirection: "row" },
   fab: {

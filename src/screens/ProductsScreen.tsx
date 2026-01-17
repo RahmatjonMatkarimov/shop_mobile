@@ -73,13 +73,6 @@ const ProductsScreen = ({ route, navigation }: any) => {
     }
   }, [categoryIdParam]);
 
-  // ... rest of code
-
-  // Inside return:
-  /*
-  onPress={() => (route.params?.categoryName ? navigation.goBack() : null)}
-  */
-
   const fetchData = async () => {
     try {
       const [p, c] = await Promise.all([
@@ -179,24 +172,9 @@ const ProductsScreen = ({ route, navigation }: any) => {
     >
       <Header
         title={route.params?.categoryName || "Mahsulotlar"}
-        leftComponent={
-          categoryIdParam ? (
-            <IconButton
-              icon={() => (
-                <ChevronLeft size={24} color={theme.colors.onSurface} />
-              )}
-              size={24}
-              onPress={() =>
-                route.params?.categoryName ? navigation.goBack() : null
-              }
-              // Note: accessing navigation via props or hook would be cleaner, but using inline generic approach for now
-              // Actually, let's fix the prop access
-            />
-          ) : null
-        }
+        isBack={!!categoryIdParam}
       />
 
-      {/* Searchbar moved below header */}
       <Searchbar
         placeholder="Mahsulotlarni qidirish"
         onChangeText={setSearchQuery}
@@ -374,7 +352,10 @@ const ProductsScreen = ({ route, navigation }: any) => {
         icon="plus"
         style={[
           styles.fab,
-          { backgroundColor: theme.colors.primary, bottom: insets.bottom - 20 },
+          {
+            backgroundColor: theme.colors.primary,
+            bottom: Math.max(20, insets.bottom - 16),
+          },
         ]}
         onPress={() => {
           setEditId(null);
@@ -384,7 +365,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
             costPrice: "",
             barcode: "",
             quantity: "0",
-            unit: "dona", 
+            unit: "dona",
             categoryId: categoryIdParam || 0,
           });
           setModalVisible(true);

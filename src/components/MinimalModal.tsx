@@ -118,22 +118,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 16,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 12,
   },
   headerContent: {
     flex: 1,
-    paddingRight: 16,
+    paddingRight: 12,
   },
   closeButton: {
     margin: 0,
     marginTop: -4,
-    marginRight: -12,
+    marginRight: -8,
   },
   content: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
 });
 

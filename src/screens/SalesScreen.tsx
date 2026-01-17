@@ -9,6 +9,7 @@ import {
   Platform,
   Keyboard,
   TextInput as NativeTextInput,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -87,9 +88,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 12,
-    marginBottom: 12,
-    borderRadius: 16,
+    padding: 10,
+    marginBottom: 8,
+    borderRadius: 12,
   },
   itemInfo: {
     flex: 1,
@@ -98,12 +99,12 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   cartItemIcon: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 8,
   },
   quantityContainer: {
     flexDirection: "row",
@@ -283,6 +284,7 @@ const SalesScreen = () => {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
   const [scanResult, setScanResult] = useState<{
     success: boolean;
@@ -303,7 +305,14 @@ const SalesScreen = () => {
       setProducts(data);
     } catch (error) {
       console.error(error);
+    } finally {
+      setRefreshing(false);
     }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadProducts();
   };
 
   const handleSearch = (query: string) => {
@@ -556,6 +565,9 @@ const SalesScreen = () => {
           data={cart}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <CartItem
@@ -606,26 +618,33 @@ const SalesScreen = () => {
             styles.footer,
             {
               backgroundColor: theme.colors.surface,
-              borderTopWidth: 1,
-              borderTopColor: theme.colors.outlineVariant,
-              paddingBottom: Math.max(20, insets.bottom + 10),
+              paddingBottom: Math.max(20, insets.bottom -50),
             },
           ]}
           elevation={0}
         >
-          <View style={styles.totalRow}>
-            <View>
+          <View style={{ gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <Text
-                variant="labelLarge"
-                style={{ color: theme.colors.onSurfaceVariant }}
+                variant="titleMedium"
+                style={{
+                  color: theme.colors.onSurfaceVariant,
+                  fontWeight: "600",
+                }}
               >
-                Jami summa
+                Jami summa:
               </Text>
               <Text
                 variant="headlineMedium"
-                style={[styles.totalAmount, { color: theme.colors.primary }]}
+                style={{ color: theme.colors.primary, fontWeight: "bold" }}
               >
-                ${(total || 0).toFixed(2)}
+                ${(total || 0).toLocaleString()}
               </Text>
             </View>
             <Button
@@ -633,7 +652,7 @@ const SalesScreen = () => {
               onPress={handleCheckout}
               disabled={cart.length === 0}
               style={styles.checkoutBtn}
-              contentStyle={{ height: 56, paddingHorizontal: 24 }}
+              contentStyle={{ height: 50 }}
               labelStyle={{ fontSize: 18, fontWeight: "bold" }}
               icon="check"
             >
@@ -656,9 +675,9 @@ const SalesScreen = () => {
             styles.fab,
             {
               backgroundColor: theme.colors.primary,
-              bottom: 120 + insets.bottom,
+              bottom: Math.max(100, insets.bottom + 130),
             },
-          ]} // Adjusted to be above footer
+          ]}
           color={theme.colors.onPrimary}
           onPress={() => setScannerVisible(true)}
         />

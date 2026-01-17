@@ -209,14 +209,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
             {isLogin ? "Kirish" : "Ro'yxatdan o'tish"}
           </Button>
 
-          <Button
+          {/* <Button
             onPress={() => setIsLogin(!isLogin)}
             style={{ marginTop: 16 }}
           >
             {isLogin
               ? "Hisobingiz yo'qmi? Ro'yxatdan o'tish"
               : "Hisobingiz bormi? Kirish"}
-          </Button>
+          </Button> */}
         </Surface>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -229,31 +229,31 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: 24,
+    padding: 20,
     justifyContent: "center",
   },
   headerContainer: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 24,
   },
   iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
+    width: 64,
+    height: 64,
+    borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 16,
   },
   innerIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
   },
   surface: {
-    padding: 24,
-    borderRadius: 32,
+    padding: 20,
+    borderRadius: 24,
     maxWidth: 450,
     width: "100%",
     alignSelf: "center",
