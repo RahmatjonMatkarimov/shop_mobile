@@ -1,31 +1,64 @@
-import React, { useState, useCallback } from 'react';
-import { StyleSheet, View, FlatList, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { TextInput, Button, Card, Text, IconButton, Surface, useTheme, Avatar, FAB } from 'react-native-paper';
-import { useFocusEffect } from '@react-navigation/native';
-import { productService } from '../services/product.service';
-import { saleService } from '../services/sale.service';
-import BarcodeScannerModal from '../components/BarcodeScannerModal';
-import { Product } from '../types';
-import { Plus, Minus, Trash2, Search, X, ScanLine, ShoppingCart, Package } from 'lucide-react-native';
-import Header from '../components/Header';
+import React, { useState, useCallback } from "react";
+import {
+  StyleSheet,
+  View,
+  FlatList,
+  Alert,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  TextInput,
+  Button,
+  Card,
+  Text,
+  IconButton,
+  Surface,
+  useTheme,
+  Avatar,
+  FAB,
+} from "react-native-paper";
+import { useFocusEffect } from "@react-navigation/native";
+import { productService } from "../services/product.service";
+import { saleService } from "../services/sale.service";
+import BarcodeScannerModal from "../components/BarcodeScannerModal";
+import { Product } from "../types";
+import {
+  Plus,
+  Minus,
+  Trash2,
+  Search,
+  X,
+  ScanLine,
+  ShoppingCart,
+  Package,
+} from "lucide-react-native";
+import Header from "../components/Header";
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SalesScreen = () => {
   const insets = useSafeAreaInsets();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
+  const [scanResult, setScanResult] = useState<{
+    success: boolean;
+    message: string;
+    timestamp: number;
+  } | null>(null);
   const theme = useTheme();
 
   useFocusEffect(
     useCallback(() => {
       loadProducts();
-    }, [])
+    }, []),
   );
 
   const loadProducts = async () => {
@@ -39,20 +72,19 @@ const SalesScreen = () => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    if (query.trim() === '') {
+    if (query.trim() === "") {
       setFilteredProducts([]);
     } else {
       const q = query.toLowerCase();
-      const filtered = products.filter(p => 
-        p.name.toLowerCase().includes(q) || 
-        p.barcode?.includes(query)
+      const filtered = products.filter(
+        (p) => p.name.toLowerCase().includes(q) || p.barcode?.includes(query),
       );
       setFilteredProducts(filtered.slice(0, 5));
     }
   };
 
   const handleScan = (data: string) => {
-    setSearchQuery('');
+    setSearchQuery("");
     setFilteredProducts([]);
     addToCartByBarcode(data);
   };
@@ -60,26 +92,53 @@ const SalesScreen = () => {
   const addToCartByBarcode = async (barcode: string) => {
     const cleanBarcode = barcode.trim();
     if (!cleanBarcode) return;
-    
+
     setLoading(true);
     try {
       const product = await productService.getProductByBarcode(cleanBarcode);
       if (product) {
         addItemToCart(product);
+        setScanResult({
+          success: true,
+          message: `${product.name} savatchaga qo'shildi`,
+          timestamp: Date.now(),
+        });
       } else {
-        const local = products.find(p => p.barcode === cleanBarcode || p.boxBarcode === cleanBarcode);
+        const local = products.find(
+          (p) => p.barcode === cleanBarcode || p.boxBarcode === cleanBarcode,
+        );
         if (local) {
           addItemToCart(local);
+          setScanResult({
+            success: true,
+            message: `${local.name} savatchaga qo'shildi`,
+            timestamp: Date.now(),
+          });
         } else {
-          Alert.alert('Topilmadi', `Shtrix-kod: ${cleanBarcode}`);
+          setScanResult({
+            success: false,
+            message: `Mahsulot topilmadi: ${cleanBarcode}`,
+            timestamp: Date.now(),
+          });
         }
       }
     } catch (error) {
-      const local = products.find(p => p.barcode === cleanBarcode || p.boxBarcode === cleanBarcode);
+      const local = products.find(
+        (p) => p.barcode === cleanBarcode || p.boxBarcode === cleanBarcode,
+      );
       if (local) {
         addItemToCart(local);
+        setScanResult({
+          success: true,
+          message: `${local.name} savatchaga qo'shildi`,
+          timestamp: Date.now(),
+        });
       } else {
-        Alert.alert('Xatolik', 'Mahsulot qidirishda xatolik yuz berdi');
+        setScanResult({
+          success: false,
+          message: "Mahsulot qidirishda xatolik yuz berdi",
+          timestamp: Date.now(),
+        });
       }
     } finally {
       setLoading(false);
@@ -87,196 +146,345 @@ const SalesScreen = () => {
   };
 
   const addItemToCart = (product: Product) => {
-    const existingItem = cart.find(item => item.id === product.id);
+    const existingItem = cart.find((item) => item.id === product.id);
     if (existingItem) {
-      setCart(cart.map(item => 
-        item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-      ));
+      setCart(
+        cart.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item,
+        ),
+      );
     } else {
       setCart([{ ...product, quantity: 1 }, ...cart]);
     }
-    setSearchQuery('');
+    setSearchQuery("");
     setFilteredProducts([]);
     Keyboard.dismiss();
   };
 
   const updateQuantity = (id: number, delta: number) => {
-    setCart(cart.map(item => {
-      if (item.id === id) {
-        const newQty = item.quantity + delta;
-        return newQty > 0 ? { ...item, quantity: newQty } : item;
-      }
-      return item;
-    }));
+    setCart(
+      cart.map((item) => {
+        if (item.id === id) {
+          const newQty = item.quantity + delta;
+          return newQty > 0 ? { ...item, quantity: newQty } : item;
+        }
+        return item;
+      }),
+    );
   };
 
   const removeItem = (id: number) => {
-    Alert.alert('O\'chirish', 'Mahsulotni savatchadan o\'chirasizmi?', [
-        { text: 'Yo\'q', style: 'cancel'},
-        { text: 'Ha', style: 'destructive', onPress: () => setCart(cart.filter(item => item.id !== id)) }
+    Alert.alert("O'chirish", "Mahsulotni savatchadan o'chirasizmi?", [
+      { text: "Yo'q", style: "cancel" },
+      {
+        text: "Ha",
+        style: "destructive",
+        onPress: () => setCart(cart.filter((item) => item.id !== id)),
+      },
     ]);
   };
 
-  const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
     try {
       await saleService.createSale({
-        items: cart.map(item => ({
+        items: cart.map((item) => ({
           productId: item.id,
           quantity: item.quantity,
-          price: item.price
+          price: item.price,
         })),
-        totalAmount: total
+        totalAmount: total,
       });
-      Alert.alert('Muvaffaqiyatli', 'Sotuv muvaffaqiyatli amalga oshirildi 🎉');
+      Alert.alert("Muvaffaqiyatli", "Sotuv muvaffaqiyatli amalga oshirildi 🎉");
       setCart([]);
       loadProducts();
     } catch (error: any) {
-      console.error('Checkout error:', error);
-      const message = typeof error === 'string' ? error : (error.message || 'Sotuvda xatolik yuz berdi');
-      Alert.alert('Xatolik', message);
+      console.error("Checkout error:", error);
+      const message =
+        typeof error === "string"
+          ? error
+          : error.message || "Sotuvda xatolik yuz berdi";
+      Alert.alert("Xatolik", message);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
-        style={{ flex: 1 }} 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]} edges={['top', 'left', 'right']}>
-
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: theme.colors.background }]}
+        edges={["top", "left", "right"]}
+      >
         <View style={styles.searchContainer}>
-            <TextInput
-                placeholder="Mahsulot nomi yoki shtrix-kodi..."
-                value={searchQuery}
-                onChangeText={handleSearch}
-                mode="outlined"
-                style={[styles.input, { backgroundColor: theme.colors.surface, }]}
-                outlineStyle={{ borderRadius: 16, borderWidth: 0 }}
-                left={<TextInput.Icon icon={() => <Search size={20} color={theme.colors.onSurfaceVariant} />} />}
-                right={
-                    searchQuery ? 
-                    <TextInput.Icon icon={() => <X size={20} color={theme.colors.onSurfaceVariant} />} onPress={() => {setSearchQuery(''); setFilteredProducts([]);}} /> : 
-                    null
-                }
-            />
-            
-            {filteredProducts.length > 0 && (
-                <Surface style={[styles.suggestions, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
-                {filteredProducts.map((p, index) => (
-                    <TouchableOpacity
-                        key={p.id}
-                        style={[
-                            styles.suggestionItem, 
-                            { borderBottomWidth: index === filteredProducts.length - 1 ? 0 : 1, borderBottomColor: theme.colors.surfaceVariant }
-                        ]}
-                        onPress={() => addItemToCart(p)}
-                    >
-                        <View style={[styles.productIcon, { backgroundColor: theme.colors.secondaryContainer }]}>
-                            <Package size={20} color={theme.colors.secondary} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text variant="bodyLarge" style={{ fontWeight: '600' }}>{p.name}</Text>
-                            <Text variant="bodySmall" style={{ opacity: 0.6 }}>{p.quantity} dona mavjud</Text>
-                        </View>
-                        <Text variant="titleMedium" style={{ color: theme.colors.primary, fontWeight: '700' }}>${p.price}</Text>
-                        <Plus size={20} color={theme.colors.primary} style={{ marginLeft: 10 }} />
-                    </TouchableOpacity>
-                ))}
-                </Surface>
-            )}
+          <TextInput
+            placeholder="Mahsulot nomi yoki shtrix-kodi..."
+            value={searchQuery}
+            onChangeText={handleSearch}
+            mode="outlined"
+            style={[styles.input, { backgroundColor: theme.colors.surface }]}
+            outlineStyle={{ borderRadius: 16, borderWidth: 0 }}
+            left={
+              <TextInput.Icon
+                icon={() => (
+                  <Search size={20} color={theme.colors.onSurfaceVariant} />
+                )}
+              />
+            }
+            right={
+              searchQuery ? (
+                <TextInput.Icon
+                  icon={() => (
+                    <X size={20} color={theme.colors.onSurfaceVariant} />
+                  )}
+                  onPress={() => {
+                    setSearchQuery("");
+                    setFilteredProducts([]);
+                  }}
+                />
+              ) : null
+            }
+          />
+
+          {filteredProducts.length > 0 && (
+            <Surface
+              style={[
+                styles.suggestions,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.outlineVariant,
+                  borderWidth: 1,
+                },
+              ]}
+              elevation={0}
+            >
+              {filteredProducts.map((p, index) => (
+                <TouchableOpacity
+                  key={p.id}
+                  style={[
+                    styles.suggestionItem,
+                    {
+                      borderBottomWidth:
+                        index === filteredProducts.length - 1 ? 0 : 1,
+                      borderBottomColor: theme.colors.surfaceVariant,
+                    },
+                  ]}
+                  onPress={() => addItemToCart(p)}
+                >
+                  <View
+                    style={[
+                      styles.productIcon,
+                      { backgroundColor: theme.colors.secondaryContainer },
+                    ]}
+                  >
+                    <Package size={20} color={theme.colors.secondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyLarge" style={{ fontWeight: "600" }}>
+                      {p.name}
+                    </Text>
+                    <Text variant="bodySmall" style={{ opacity: 0.6 }}>
+                      {p.quantity} dona mavjud
+                    </Text>
+                  </View>
+                  <Text
+                    variant="titleMedium"
+                    style={{ color: theme.colors.primary, fontWeight: "700" }}
+                  >
+                    ${p.price}
+                  </Text>
+                  <Plus
+                    size={20}
+                    color={theme.colors.primary}
+                    style={{ marginLeft: 10 }}
+                  />
+                </TouchableOpacity>
+              ))}
+            </Surface>
+          )}
         </View>
 
         <FlatList
-            data={cart}
-            keyExtractor={item => item.id.toString()}
-            contentContainerStyle={styles.list}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-            <Surface style={[styles.cartItem, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={0}>
-                <View style={styles.itemInfo}>
-                    <View style={[styles.cartItemIcon, { backgroundColor: theme.colors.primary + '10' }]}>
-                        <ShoppingCart size={20} color={theme.colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text variant="titleMedium" style={{ fontWeight: '700', color: theme.colors.onSurface }} numberOfLines={1}>{item.name}</Text>
-                        <Text variant="bodyMedium" style={{ color: theme.colors.primary, fontWeight: '600' }}>
-                            ${item.price} <Text style={{ color: theme.colors.onSurfaceVariant }}>x {item.quantity}</Text>
-                        </Text>
-                    </View>
+          data={cart}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <Surface
+              style={[
+                styles.cartItem,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.outlineVariant,
+                  borderWidth: 1,
+                },
+              ]}
+              elevation={0}
+            >
+              <View style={styles.itemInfo}>
+                <View
+                  style={[
+                    styles.cartItemIcon,
+                    { backgroundColor: theme.colors.primary + "10" },
+                  ]}
+                >
+                  <ShoppingCart size={20} color={theme.colors.primary} />
                 </View>
-                
-                <View style={[styles.quantityContainer, { backgroundColor: theme.colors.surfaceVariant }]}>
-                    <TouchableOpacity 
-                        style={styles.qtyBtn}
-                        onPress={() => updateQuantity(item.id, -1)}
-                    >
-                        <Minus size={18} color={theme.colors.onSurface} />
-                    </TouchableOpacity>
-                    
-                    <Text style={[styles.qtyText, { color: theme.colors.onSurface }]}>{item.quantity}</Text>
-                    
-                    <TouchableOpacity 
-                        style={styles.qtyBtn}
-                        onPress={() => updateQuantity(item.id, 1)}
-                    >
-                        <Plus size={18} color={theme.colors.onSurface} />
-                    </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    variant="titleMedium"
+                    style={{ fontWeight: "700", color: theme.colors.onSurface }}
+                    numberOfLines={1}
+                  >
+                    {item.name}
+                  </Text>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.primary, fontWeight: "600" }}
+                  >
+                    ${item.price}{" "}
+                    <Text style={{ color: theme.colors.onSurfaceVariant }}>
+                      x {item.quantity}
+                    </Text>
+                  </Text>
                 </View>
+              </View>
 
-                <TouchableOpacity onPress={() => removeItem(item.id)} style={styles.deleteBtn}>
-                    <Trash2 size={20} color={theme.colors.error} />
+              <View
+                style={[
+                  styles.quantityContainer,
+                  { backgroundColor: theme.colors.surfaceVariant },
+                ]}
+              >
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => updateQuantity(item.id, -1)}
+                >
+                  <Minus size={18} color={theme.colors.onSurface} />
                 </TouchableOpacity>
-            </Surface>
-            )}
-            ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-                <View style={[styles.emptyIcon, { backgroundColor: theme.colors.surfaceVariant }]}>
-                    <ShoppingCart size={48} color={theme.colors.onSurfaceVariant} style={{ opacity: 0.5 }} />
-                </View>
-                <Text variant="titleMedium" style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>Savatcha bo'sh</Text>
-                <Text variant="bodyMedium" style={{ textAlign: 'center', opacity: 0.5, color: theme.colors.onSurfaceVariant }}>
-                    Sotish uchun yuqoridan mahsulot qidiring{'\n'}yoki shtrix-kodni skanerlang
+
+                <Text
+                  style={[styles.qtyText, { color: theme.colors.onSurface }]}
+                >
+                  {item.quantity}
                 </Text>
+
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => updateQuantity(item.id, 1)}
+                >
+                  <Plus size={18} color={theme.colors.onSurface} />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                onPress={() => removeItem(item.id)}
+                style={styles.deleteBtn}
+              >
+                <Trash2 size={20} color={theme.colors.error} />
+              </TouchableOpacity>
+            </Surface>
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <View
+                style={[
+                  styles.emptyIcon,
+                  { backgroundColor: theme.colors.surfaceVariant },
+                ]}
+              >
+                <ShoppingCart
+                  size={48}
+                  color={theme.colors.onSurfaceVariant}
+                  style={{ opacity: 0.5 }}
+                />
+              </View>
+              <Text
+                variant="titleMedium"
+                style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}
+              >
+                Savatcha bo'sh
+              </Text>
+              <Text
+                variant="bodyMedium"
+                style={{
+                  textAlign: "center",
+                  opacity: 0.5,
+                  color: theme.colors.onSurfaceVariant,
+                }}
+              >
+                Sotish uchun yuqoridan mahsulot qidiring{"\n"}yoki shtrix-kodni
+                skanerlang
+              </Text>
             </View>
-            }
+          }
         />
 
-        <Surface style={[styles.footer, { backgroundColor: theme.colors.surface, borderTopWidth: 1, borderTopColor: theme.colors.outlineVariant, paddingBottom: Math.max(20, insets.bottom + 10) }]} elevation={0}>
-            <View style={styles.totalRow}>
-                <View>
-                    <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>Jami summa</Text>
-                    <Text variant="headlineMedium" style={[styles.totalAmount, { color: theme.colors.primary }]}>
-                        ${(total || 0).toFixed(2)}
-                    </Text>
-                </View>
-                <Button 
-                    mode="contained" 
-                    onPress={handleCheckout} 
-                    disabled={cart.length === 0}
-                    style={styles.checkoutBtn}
-                    contentStyle={{ height: 56, paddingHorizontal: 24 }}
-                    labelStyle={{ fontSize: 18, fontWeight: 'bold' }}
-                    icon="check"
-                >
-                    Sotish
-                </Button>
+        <Surface
+          style={[
+            styles.footer,
+            {
+              backgroundColor: theme.colors.surface,
+              borderTopWidth: 1,
+              borderTopColor: theme.colors.outlineVariant,
+              paddingBottom: Math.max(20, insets.bottom + 10),
+            },
+          ]}
+          elevation={0}
+        >
+          <View style={styles.totalRow}>
+            <View>
+              <Text
+                variant="labelLarge"
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                Jami summa
+              </Text>
+              <Text
+                variant="headlineMedium"
+                style={[styles.totalAmount, { color: theme.colors.primary }]}
+              >
+                ${(total || 0).toFixed(2)}
+              </Text>
             </View>
+            <Button
+              mode="contained"
+              onPress={handleCheckout}
+              disabled={cart.length === 0}
+              style={styles.checkoutBtn}
+              contentStyle={{ height: 56, paddingHorizontal: 24 }}
+              labelStyle={{ fontSize: 18, fontWeight: "bold" }}
+              icon="check"
+            >
+              Sotish
+            </Button>
+          </View>
         </Surface>
 
         <BarcodeScannerModal
-            visible={scannerVisible}
-            onClose={() => setScannerVisible(false)}
-            onScan={handleScan}
+          visible={scannerVisible}
+          onClose={() => setScannerVisible(false)}
+          onScan={handleScan}
+          closeOnScan={false}
+          scanResult={scanResult}
         />
 
         <FAB
-            icon="barcode-scan"
-            style={[styles.fab, { backgroundColor: theme.colors.primary, bottom: 120 + insets.bottom }]} // Adjusted to be above footer
-            color={theme.colors.onPrimary}
-            onPress={() => setScannerVisible(true)}
+          icon="barcode-scan"
+          style={[
+            styles.fab,
+            {
+              backgroundColor: theme.colors.primary,
+              bottom: 120 + insets.bottom,
+            },
+          ]} // Adjusted to be above footer
+          color={theme.colors.onPrimary}
+          onPress={() => setScannerVisible(true)}
         />
       </SafeAreaView>
     </KeyboardAvoidingView>
@@ -289,80 +497,80 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
   },
-  searchContainer: { 
-    marginHorizontal: 16, 
-    marginBottom: 16, 
-    zIndex: 100 
+  searchContainer: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    zIndex: 100,
   },
-  input: { 
+  input: {
     elevation: 0,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
   },
-  suggestions: { 
-    position: 'absolute',
+  suggestions: {
+    position: "absolute",
     top: 60,
     left: 0,
     right: 0,
-    borderRadius: 16, 
+    borderRadius: 16,
     maxHeight: 300,
     zIndex: 1000,
   },
-  suggestionItem: { 
-    flexDirection: 'row',
-    alignItems: 'center',
+  suggestionItem: {
+    flexDirection: "row",
+    alignItems: "center",
     padding: 16,
   },
   productIcon: {
     width: 40,
     height: 40,
     borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 12,
   },
   list: { padding: 16, paddingBottom: 100 },
-  cartItem: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
+  cartItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     padding: 12,
     marginBottom: 12,
     borderRadius: 16,
   },
-  itemInfo: { 
-    flex: 1, 
-    flexDirection: 'row', 
-    alignItems: 'center',
-    marginRight: 8 
+  itemInfo: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: 8,
   },
   cartItemIcon: {
     width: 40,
     height: 40,
     borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 12,
   },
-  quantityContainer: { 
-    flexDirection: 'row', 
-    alignItems: 'center',
+  quantityContainer: {
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 12,
     padding: 2,
   },
-  qtyBtn: { 
-    width: 32, 
-    height: 32, 
-    justifyContent: 'center', 
-    alignItems: 'center',
+  qtyBtn: {
+    width: 32,
+    height: 32,
+    justifyContent: "center",
+    alignItems: "center",
     borderRadius: 10,
   },
-  qtyText: { 
-    minWidth: 24, 
-    textAlign: 'center', 
-    fontWeight: 'bold', 
+  qtyText: {
+    minWidth: 24,
+    textAlign: "center",
+    fontWeight: "bold",
     fontSize: 15,
     marginHorizontal: 4,
   },
@@ -370,30 +578,34 @@ const styles = StyleSheet.create({
     padding: 8,
     marginLeft: 4,
   },
-  footer: { 
-    padding: 20, 
-    borderTopLeftRadius: 28, 
+  footer: {
+    padding: 20,
+    borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
   },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  totalAmount: { fontWeight: '900' },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  totalAmount: { fontWeight: "900" },
   checkoutBtn: { borderRadius: 16 },
-  emptyContainer: { alignItems: 'center', marginTop: 80 },
+  emptyContainer: { alignItems: "center", marginTop: 80 },
   emptyIcon: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 16,
   },
-  empty: { fontSize: 20, fontWeight: 'bold', marginBottom: 8 },
+  empty: { fontSize: 20, fontWeight: "bold", marginBottom: 8 },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     right: 16,
     borderRadius: 16,
     zIndex: 200,
-  }
+  },
 });
 
 export default SalesScreen;

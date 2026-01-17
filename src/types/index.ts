@@ -51,7 +51,18 @@ export interface Debt {
 export interface DashboardStats {
   totalSales: number;
   totalRevenue: number;
+  totalExpense: number;
+  totalProfit: number;
   totalProducts: number;
   totalDebts: number;
   recentSales: any[];
+}
+
+export interface SalesStat {
+  label: string;
+  revenue: number;
+  profit: number;
+  expense: number;
+  products: number;
+  debts: number;
 }
