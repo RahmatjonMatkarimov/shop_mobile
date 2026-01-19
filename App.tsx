@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useColorScheme, View, ActivityIndicator } from "react-native";
+import {
+  useColorScheme,
+  View,
+  ActivityIndicator,
+  Platform,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
@@ -10,6 +15,9 @@ import LoginScreen from "./src/screens/LoginScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import { authService } from "./src/services/auth.service";
 import { DeviceEventEmitter } from "react-native";
+import * as NavigationBar from "expo-navigation-bar";
+import * as SystemUI from "expo-system-ui";
+import { StatusBar } from "expo-status-bar";
 
 const Stack = createStackNavigator();
 
@@ -67,9 +75,33 @@ export default function App() {
   useEffect(() => {
     console.log(
       "Current userToken state:",
-      userToken ? "Logged In" : "Logged Out"
+      userToken ? "Logged In" : "Logged Out",
     );
   }, [userToken]);
+
+  useEffect(() => {
+    const configureSystemUI = async () => {
+      // Set root view background color to match app background
+      // This handles "side bars" or gaps in safe areas
+      if (paperTheme?.colors?.background) {
+        await SystemUI.setBackgroundColorAsync(paperTheme.colors.background);
+      }
+
+      // Configure Android Bottom Navigation Bar
+      if (Platform.OS === "android") {
+        // Set bottom bar color to match the tab bar or surface
+        // Use elevation overlay or surface color for consistency
+        const bottomBarColor = paperTheme?.colors?.surface || "#ffffff";
+        await NavigationBar.setBackgroundColorAsync(bottomBarColor);
+
+        // Icon colors (light/dark)
+        const isDark = colorScheme === "dark";
+        await NavigationBar.setButtonStyleAsync(isDark ? "light" : "dark");
+      }
+    };
+
+    configureSystemUI();
+  }, [paperTheme, colorScheme]);
 
   const handleSetUserToken = async (token: string | null) => {
     setUserToken(token);
@@ -103,6 +135,10 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <PaperProvider theme={paperTheme}>
+          <StatusBar
+            style={colorScheme === "dark" ? "light" : "dark"}
+            backgroundColor={paperTheme?.colors?.background}
+          />
           <NavigationContainer theme={navigationTheme}>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
               {userToken == null ? (

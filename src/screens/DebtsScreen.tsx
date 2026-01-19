@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     margin: 16,
     right: 0,
     bottom: 0,
-    borderRadius: 30,
+    borderRadius: 16,
   },
   modal: { padding: 20, margin: 20, borderRadius: 12, maxHeight: "80%" },
   modalHeader: {

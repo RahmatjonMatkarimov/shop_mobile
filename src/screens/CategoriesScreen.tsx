@@ -169,9 +169,6 @@ const CategoriesScreen = (props: any) => {
                   <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
                     {item.name}
                   </Text>
-                  <Text variant="bodySmall" style={{ opacity: 0.5 }}>
-                    ID: {item.id}
-                  </Text>
                 </View>
 
                 <View style={styles.actions}>
@@ -233,7 +230,6 @@ const CategoriesScreen = (props: any) => {
           styles.fab,
           {
             backgroundColor: theme.colors.primary,
-            bottom: Math.max(20, insets.bottom - 16),
           },
         ]}
         color="white"
@@ -270,7 +266,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     margin: 16,
     right: 0,
-    bottom: 20,
+    bottom: 0,
     borderRadius: 16,
   },
   modal: { padding: 24, margin: 20, borderRadius: 24 },

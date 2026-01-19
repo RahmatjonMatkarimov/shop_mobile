@@ -354,7 +354,6 @@ const ProductsScreen = ({ route, navigation }: any) => {
           styles.fab,
           {
             backgroundColor: theme.colors.primary,
-            bottom: Math.max(20, insets.bottom - 16),
           },
         ]}
         onPress={() => {

@@ -209,14 +209,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ setUserToken }) => {
             {isLogin ? "Kirish" : "Ro'yxatdan o'tish"}
           </Button>
 
-          {/* <Button
+          <Button
             onPress={() => setIsLogin(!isLogin)}
             style={{ marginTop: 16 }}
           >
             {isLogin
               ? "Hisobingiz yo'qmi? Ro'yxatdan o'tish"
               : "Hisobingiz bormi? Kirish"}
-          </Button> */}
+          </Button> 
         </Surface>
       </ScrollView>
     </KeyboardAvoidingView>

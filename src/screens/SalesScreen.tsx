@@ -152,12 +152,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   empty: { fontSize: 20, fontWeight: "bold", marginBottom: 8 },
-  fab: {
-    position: "absolute",
-    right: 16,
-    borderRadius: 16,
-    zIndex: 200,
-  },
 });
 
 const CartItem = ({
@@ -618,7 +612,7 @@ const SalesScreen = () => {
             styles.footer,
             {
               backgroundColor: theme.colors.surface,
-              paddingBottom: Math.max(20, insets.bottom -50),
+              paddingBottom: Math.max(20, insets.bottom - 50),
             },
           ]}
           elevation={0}
@@ -647,17 +641,29 @@ const SalesScreen = () => {
                 ${(total || 0).toLocaleString()}
               </Text>
             </View>
-            <Button
-              mode="contained"
-              onPress={handleCheckout}
-              disabled={cart.length === 0}
-              style={styles.checkoutBtn}
-              contentStyle={{ height: 50 }}
-              labelStyle={{ fontSize: 18, fontWeight: "bold" }}
-              icon="check"
-            >
-              Sotish
-            </Button>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Button
+                mode="contained"
+                onPress={handleCheckout}
+                disabled={cart.length === 0}
+                style={[styles.checkoutBtn, { flex: 1 }]}
+                contentStyle={{ height: 50 }}
+                labelStyle={{ fontSize: 18, fontWeight: "bold" }}
+                icon="check"
+              >
+                Sotish
+              </Button>
+              <FAB
+                icon="barcode-scan"
+                style={{
+                  backgroundColor: theme.colors.primary,
+                  borderRadius: 16,
+                }}
+                customSize={50}
+                color={theme.colors.onPrimary}
+                onPress={() => setScannerVisible(true)}
+              />
+            </View>
           </View>
         </Surface>
 
@@ -667,19 +673,6 @@ const SalesScreen = () => {
           onScan={handleScan}
           closeOnScan={false}
           scanResult={scanResult}
-        />
-
-        <FAB
-          icon="barcode-scan"
-          style={[
-            styles.fab,
-            {
-              backgroundColor: theme.colors.primary,
-              bottom: Math.max(100, insets.bottom + 130),
-            },
-          ]}
-          color={theme.colors.onPrimary}
-          onPress={() => setScannerVisible(true)}
         />
       </SafeAreaView>
     </KeyboardAvoidingView>
