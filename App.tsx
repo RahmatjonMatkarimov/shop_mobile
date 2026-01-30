@@ -22,6 +22,9 @@ import { StatusBar } from "expo-status-bar";
 const Stack = createStackNavigator();
 
 import AdminDashboardScreen from "./src/screens/AdminDashboardScreen";
+import NotificationsScreen from "./src/screens/NotificationsScreen";
+import { notificationService } from "./src/services/notification.service";
+import { AppState } from "react-native";
 
 // ... existing imports
 
@@ -51,10 +54,21 @@ export default function App() {
       setUserRole(null);
     });
 
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextAppState) => {
+        if (nextAppState === "active" && userToken) {
+          console.log("App active, checking low stock...");
+          notificationService.checkAndNotifyLowStock();
+        }
+      },
+    );
+
     return () => {
       subscription.remove();
+      appStateSubscription.remove();
     };
-  }, []);
+  }, [userToken]);
 
   const checkToken = async () => {
     try {
@@ -64,6 +78,8 @@ export default function App() {
       setUserToken(token);
       if (user) {
         setUserRole(user.role);
+        // Initial check on load
+        notificationService.checkAndNotifyLowStock();
       }
     } catch (e) {
       console.error("Token check error:", e);
@@ -108,6 +124,9 @@ export default function App() {
     if (token) {
       const user = await authService.getUser();
       setUserRole(user?.role || null);
+      if (token) {
+        notificationService.checkAndNotifyLowStock();
+      }
     } else {
       setUserRole(null);
     }
@@ -163,6 +182,11 @@ export default function App() {
                   )}
                 </Stack.Screen>
               )}
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{ title: "Bildirishnomalar", header: () => null }}
+              />
             </Stack.Navigator>
           </NavigationContainer>
         </PaperProvider>

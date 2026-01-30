@@ -17,6 +17,7 @@ import {
   IconButton,
 } from "react-native-paper";
 import { saleService } from "../services/sale.service";
+import { formatCurrency } from "../utils/format";
 import {
   ChevronDown,
   ChevronUp,
@@ -106,7 +107,7 @@ const SalesHistoryScreen = ({ navigation }: any) => {
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                ${(item.totalAmount || 0).toFixed(2)}
+                {formatCurrency(item.totalAmount)}
               </Text>
               {isExpanded ? (
                 <ChevronUp size={20} color={theme.colors.onSurface} />
@@ -131,7 +132,9 @@ const SalesHistoryScreen = ({ navigation }: any) => {
                   {subItem.quantity || 0}x
                 </Text>
                 <Text style={{ fontWeight: "bold" }}>
-                  ${((subItem.price || 0) * (subItem.quantity || 0)).toFixed(2)}
+                  {formatCurrency(
+                    (subItem.price || 0) * (subItem.quantity || 0),
+                  )}
                 </Text>
               </View>
             ))}

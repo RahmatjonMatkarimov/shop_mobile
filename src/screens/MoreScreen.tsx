@@ -21,6 +21,8 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  AlertTriangle,
+  TrendingUp,
 } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { authService } from "../services/auth.service";
@@ -57,6 +59,20 @@ const MoreScreen: React.FC<MoreScreenProps> = ({
       subtitle: "Barcha savdolar ro'yxati",
       icon: History,
       route: "SalesHistory",
+      color: theme.colors.primary,
+    },
+    {
+      title: "Kam qolganlar",
+      subtitle: "Tugayotgan mahsulotlar",
+      icon: AlertTriangle,
+      route: "LowStock",
+      color: theme.colors.error,
+    },
+    {
+      title: "Eng ko'p sotilganlar",
+      subtitle: "Sotuvlar reytingi",
+      icon: TrendingUp,
+      route: "TopSelling",
       color: theme.colors.primary,
     },
     {

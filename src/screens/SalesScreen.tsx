@@ -41,6 +41,7 @@ import {
 import Header from "../components/Header";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatCurrency } from "../utils/format";
 
 /* Restore Styles */
 const styles = StyleSheet.create({
@@ -220,8 +221,9 @@ const CartItem = ({
             variant="bodyMedium"
             style={{ color: theme.colors.primary, fontWeight: "600" }}
           >
-            ${item.price}{" "}
+            {formatCurrency(item.price)}
             <Text style={{ color: theme.colors.onSurfaceVariant }}>
+              {" "}
               x {item.quantity} {!item.barcode ? "kg" : "dona"}
             </Text>
           </Text>

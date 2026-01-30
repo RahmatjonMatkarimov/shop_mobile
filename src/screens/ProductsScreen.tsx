@@ -34,6 +34,9 @@ import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import MinimalModal from "../components/MinimalModal";
 import Header from "../components/Header";
 import { ChevronLeft } from "lucide-react-native";
+import { notificationService } from "../services/notification.service";
+import { notificationStorage } from "../services/notification.storage";
+import { formatCurrency } from "../utils/format";
 
 const ProductsScreen = ({ route, navigation }: any) => {
   const categoryIdParam = route?.params?.categoryId;
@@ -90,6 +93,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
   };
 
   useEffect(() => {
+    notificationService.registerForPushNotificationsAsync();
     fetchData();
   }, []);
 
@@ -202,7 +206,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
               <Card.Title
                 title={item.name}
                 titleVariant="titleMedium"
-                subtitle={`Miqdor: ${item.quantity} ${item.unit || (!item.barcode ? "kg" : "dona")} | $${item.price}`}
+                subtitle={`Miqdor: ${item.quantity} ${item.unit || (!item.barcode ? "kg" : "dona")} | ${formatCurrency(item.price)}`}
                 right={(props) => (
                   <View style={styles.cardActions}>
                     <IconButton

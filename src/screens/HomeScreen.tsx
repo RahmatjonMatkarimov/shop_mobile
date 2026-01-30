@@ -20,6 +20,9 @@ import MoreScreen from "./MoreScreen";
 import CategoriesScreen from "./CategoriesScreen";
 import StockManagementScreen from "./StockManagementScreen";
 import SalesHistoryScreen from "./SalesHistoryScreen";
+import NotificationsScreen from "./NotificationsScreen";
+import LowStockScreen from "./LowStockScreen";
+import TopSellingScreen from "./TopSellingScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -55,6 +58,21 @@ const MoreStack: React.FC<NavigationProps> = ({ setUserToken }) => (
       component={SalesHistoryScreen}
       options={{ title: "Sotuvlar tarixi" }}
     />
+    <Stack.Screen
+      name="Notifications"
+      component={NotificationsScreen}
+      options={{ title: "Bildirishnomalar" }}
+    />
+    <Stack.Screen
+      name="LowStock"
+      component={LowStockScreen}
+      options={{ title: "Kam qolganlar" }}
+    />
+    <Stack.Screen
+      name="TopSelling"
+      component={TopSellingScreen}
+      options={{ title: "Eng ko'p sotilganlar" }}
+    />
   </Stack.Navigator>
 );
 
@@ -71,6 +89,11 @@ const CategoriesStack = () => (
       options={({ route }: any) => ({
         title: route.params?.categoryName || "Mahsulotlar",
       })}
+    />
+    <Stack.Screen
+      name="Notifications"
+      component={NotificationsScreen}
+      options={{ title: "Bildirishnomalar" }}
     />
   </Stack.Navigator>
 );

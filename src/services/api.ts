@@ -2,7 +2,7 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { DeviceEventEmitter } from 'react-native';
 
-const API_URL = 'https://shop.arizasud.uz'; // Replace with your computer's IP for physical devices
+const API_URL = 'https://app.rahmatjonmatkarimov.uz'; 
 
 const api = axios.create({
   baseURL: API_URL,

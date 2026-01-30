@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontWeight: "800",
+    fontWeight: "500",
     letterSpacing: -0.5,
   },
   subtitle: {

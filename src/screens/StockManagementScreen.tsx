@@ -22,6 +22,7 @@ import { Package, Search, Plus, ScanLine } from "lucide-react-native";
 import { productService } from "../services/product.service";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import Header from "../components/Header";
+import { formatCurrency } from "../utils/format";
 
 const StockManagementScreen = ({ navigation }: any) => {
   const [barcode, setBarcode] = useState("");

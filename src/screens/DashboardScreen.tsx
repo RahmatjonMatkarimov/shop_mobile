@@ -36,19 +36,25 @@ import {
   Download,
   Trash2,
   Calendar,
+  Bell,
+  ChevronRight,
 } from "lucide-react-native";
 import { DashboardStats } from "../types";
 import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system/legacy";
 import { authService } from "../services/auth.service";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import StatCard from "../components/StatCard";
 import { categoryService } from "../services/category.service";
 import Header from "../components/Header";
+import { useFocusEffect } from "@react-navigation/native";
+import { notificationStorage } from "../services/notification.storage";
+import { Badge } from "react-native-paper";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatCurrency } from "../utils/format";
 
-const DashboardScreen = () => {
+const DashboardScreen = (props: any) => {
   const insets = useSafeAreaInsets();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [topSelling, setTopSelling] = useState<any[]>([]);
@@ -57,6 +63,7 @@ const DashboardScreen = () => {
   const [period, setPeriod] = useState("month");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const theme = useTheme();
   const colors = CustomColors[theme.dark ? "dark" : "light"];
 
@@ -107,8 +114,20 @@ const DashboardScreen = () => {
 
   const onRefresh = () => {
     setRefreshing(true);
+    updateUnreadCount();
     loadData();
   };
+
+  const updateUnreadCount = async () => {
+    const count = await notificationStorage.getUnreadCount();
+    setUnreadCount(count);
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      updateUnreadCount();
+    }, []),
+  );
 
   const handleExport = async () => {
     try {
@@ -146,6 +165,37 @@ const DashboardScreen = () => {
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
       edges={["top", "left", "right"]}
     >
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: 4,
+        }}
+      >
+        <Text variant="headlineMedium" style={{ fontWeight: "bold" }}>
+          Bosh sahifa
+        </Text>
+        <View>
+          <IconButton
+            icon={() => <Bell size={24} color={theme.colors.onSurface} />}
+            onPress={() => (props.navigation.navigate as any)("Notifications")}
+          />
+          {unreadCount > 0 && (
+            <Badge
+              size={10}
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                backgroundColor: theme.colors.error,
+              }}
+            />
+          )}
+        </View>
+      </View>
       <ScrollView
         style={styles.container}
         contentContainerStyle={[
@@ -191,14 +241,14 @@ const DashboardScreen = () => {
           <View style={styles.col}>
             <StatCard
               title="Jami tushum"
-              value={`${stats?.totalRevenue?.toLocaleString() || "0"} SO'M`}
+              value={formatCurrency(stats?.totalRevenue)}
               icon={Wallet}
               colors={[theme.colors.primary]}
               style={styles.card}
             />
             <StatCard
               title="Kirim narxi"
-              value={`${stats?.totalExpense?.toLocaleString() || "0"} SO'M`}
+              value={formatCurrency(stats?.totalExpense)}
               icon={TrendingDown}
               colors={[colors.warning]}
               style={styles.card}
@@ -207,14 +257,14 @@ const DashboardScreen = () => {
           <View style={styles.col}>
             <StatCard
               title="Sof foyda"
-              value={`${stats?.totalProfit?.toLocaleString() || "0"} SO'M`}
+              value={formatCurrency(stats?.totalProfit)}
               icon={TrendingUp}
               colors={[colors.success]}
               style={styles.card}
             />
             <StatCard
               title="Qarzlar"
-              value={`${stats?.totalDebts?.toLocaleString() || "0"} SO'M`}
+              value={formatCurrency(stats?.totalDebts)}
               icon={LayoutGrid}
               colors={[theme.colors.error]}
               style={styles.card}

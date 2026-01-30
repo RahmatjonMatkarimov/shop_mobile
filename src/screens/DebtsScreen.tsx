@@ -25,6 +25,7 @@ import {
   SegmentedButtons,
 } from "react-native-paper";
 import { CustomColors } from "../theme";
+import { formatCurrency } from "../utils/format";
 import { debtService } from "../services/debt.service";
 import { Debt } from "../types";
 import { UserPlus, Banknote, X, Pencil, Trash2 } from "lucide-react-native";
@@ -206,7 +207,7 @@ const DebtsScreen = (props: any) => {
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            ${item.amount.toFixed(2)}
+            {formatCurrency(item.amount)}
           </Text>
         </View>
         {item.description && (
