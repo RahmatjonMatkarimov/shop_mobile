@@ -50,10 +50,15 @@ export default function App() {
 
     const subscription = DeviceEventEmitter.addListener("unauthorized", () => {
       console.log("Unauthorized event received, clearing token");
-      setUserToken(null);
-      setUserRole(null);
+      handleSetUserToken(null);
     });
 
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     const appStateSubscription = AppState.addEventListener(
       "change",
       (nextAppState) => {
@@ -65,7 +70,6 @@ export default function App() {
     );
 
     return () => {
-      subscription.remove();
       appStateSubscription.remove();
     };
   }, [userToken]);
@@ -124,11 +128,10 @@ export default function App() {
     if (token) {
       const user = await authService.getUser();
       setUserRole(user?.role || null);
-      if (token) {
-        notificationService.checkAndNotifyLowStock();
-      }
+      notificationService.checkAndNotifyLowStock();
     } else {
       setUserRole(null);
+      await authService.logout();
     }
   };
 

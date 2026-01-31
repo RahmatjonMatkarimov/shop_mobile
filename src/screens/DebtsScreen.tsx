@@ -37,9 +37,16 @@ const DebtsScreen = (props: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState("unpaid");
+  const [searchQuery, setSearchQuery] = useState("");
   const theme = useTheme();
 
   const filteredDebts = debts.filter((d) => {
+    const matchesSearch = d.customerName
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+
+    if (!matchesSearch) return false;
+
     if (filter === "paid") return d.isPaid || d.amount === 0;
     if (filter === "unpaid") return !d.isPaid && d.amount > 0;
     return true;
@@ -244,6 +251,17 @@ const DebtsScreen = (props: any) => {
       ) : (
         <View style={{ flex: 1 }}>
           <View style={{ padding: 16, paddingBottom: 0 }}>
+            <TextInput
+              placeholder="Mijozni qidirish"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              mode="outlined"
+              style={{
+                marginBottom: 12,
+                backgroundColor: theme.colors.surface,
+              }}
+              left={<TextInput.Icon icon="magnify" />}
+            />
             <SegmentedButtons
               value={filter}
               onValueChange={setFilter}
