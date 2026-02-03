@@ -26,6 +26,7 @@ import {
   Menu,
   useTheme,
   SegmentedButtons,
+  TouchableRipple,
 } from "react-native-paper";
 import { productService } from "../services/product.service";
 import { categoryService } from "../services/category.service";
@@ -33,7 +34,7 @@ import { Product, Category } from "../types";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import MinimalModal from "../components/MinimalModal";
 import Header from "../components/Header";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, Scale, Package, Barcode } from "lucide-react-native";
 import { notificationService } from "../services/notification.service";
 import { notificationStorage } from "../services/notification.storage";
 import { formatCurrency } from "../utils/format";
@@ -57,6 +58,9 @@ const ProductsScreen = ({ route, navigation }: any) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
+  const [activeType, setActiveType] = useState<"kg" | "dona" | "barcode">(
+    "dona",
+  );
   const [form, setForm] = useState({
     name: "",
     price: "",
@@ -66,6 +70,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
     unit: "dona",
     categoryId: categoryIdParam || 0,
   });
+  const [selectionModalVisible, setSelectionModalVisible] = useState(false);
 
   const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
 
@@ -130,6 +135,8 @@ const ProductsScreen = ({ route, navigation }: any) => {
 
   const openEdit = (p: Product) => {
     setEditId(p.id);
+    const type = p.unit === "kg" ? "kg" : p.barcode ? "barcode" : "dona";
+    setActiveType(type);
     setForm({
       name: p.name,
       price: p.price.toString(),
@@ -154,6 +161,20 @@ const ProductsScreen = ({ route, navigation }: any) => {
         style: "destructive",
       },
     ]);
+  };
+  const handleTypeSelect = (type: "kg" | "dona" | "barcode") => {
+    setActiveType(type);
+    setForm({
+      name: "",
+      price: "",
+      costPrice: "",
+      barcode: "",
+      quantity: "0",
+      unit: type === "kg" ? "kg" : "dona",
+      categoryId: categoryIdParam || 0,
+    });
+    setSelectionModalVisible(false);
+    setModalVisible(true);
   };
 
   const filteredProducts = products.filter((p) => {
@@ -238,19 +259,6 @@ const ProductsScreen = ({ route, navigation }: any) => {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView>
-            <Text variant="labelMedium" style={{ marginBottom: 8 }}>
-              Mahsulot turi
-            </Text>
-            <SegmentedButtons
-              value={form.unit}
-              onValueChange={(val) => setForm({ ...form, unit: val })}
-              buttons={[
-                { value: "dona", label: "Shtrix-kod" },
-                { value: "kg", label: "Og'irlik (Kg)" },
-              ]}
-              style={{ marginBottom: 16 }}
-            />
-
             <TextInput
               label="Nomi *"
               value={form.name}
@@ -276,7 +284,8 @@ const ProductsScreen = ({ route, navigation }: any) => {
                 mode="outlined"
               />
             </View>
-            {form.unit === "dona" && (
+
+            {activeType === "barcode" && (
               <TextInput
                 label="Shtrix-kod"
                 value={form.barcode}
@@ -293,7 +302,7 @@ const ProductsScreen = ({ route, navigation }: any) => {
             )}
             <TextInput
               label={
-                form.unit === "kg" ? "Boshlang'ich og'irlik (kg)" : "Miqdor"
+                activeType === "kg" ? "Boshlang'ich og'irlik (kg)" : "Miqdor"
               }
               value={form.quantity}
               onChangeText={(t) => setForm({ ...form, quantity: t })}
@@ -349,29 +358,115 @@ const ProductsScreen = ({ route, navigation }: any) => {
       <BarcodeScannerModal
         visible={scannerVisible}
         onClose={() => setScannerVisible(false)}
-        onScan={(data) => setForm({ ...form, barcode: data })}
+        onScan={(data) => {
+          setForm((prev) => ({ ...prev, barcode: data }));
+          setScannerVisible(false);
+        }}
       />
+
+      <MinimalModal
+        visible={selectionModalVisible}
+        onClose={() => setSelectionModalVisible(false)}
+        title="Mahsulot turini tanlang"
+        subtitle="Qanday turdagi mahsulot qo'shmoqchisiz?"
+      >
+        <View style={styles.selectionContainer}>
+          <TouchableRipple
+            onPress={() => handleTypeSelect("kg")}
+            style={[
+              styles.typeCard,
+              { backgroundColor: theme.colors.surfaceVariant },
+            ]}
+          >
+            <View style={styles.typeCardContent}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: theme.colors.primaryContainer },
+                ]}
+              >
+                <Scale size={28} color={theme.colors.onPrimaryContainer} />
+              </View>
+              <View style={styles.typeTextContainer}>
+                <Text variant="titleSmall" style={styles.typeTitle}>
+                  Kiloli mahsulot
+                </Text>
+                <Text variant="bodySmall" style={styles.typeSubtitle}>
+                  Vazn (kg) bilan o'lchanadigan mahsulotlar
+                </Text>
+              </View>
+            </View>
+          </TouchableRipple>
+
+          <TouchableRipple
+            onPress={() => handleTypeSelect("dona")}
+            style={[
+              styles.typeCard,
+              { backgroundColor: theme.colors.surfaceVariant },
+            ]}
+          >
+            <View style={styles.typeCardContent}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: theme.colors.secondaryContainer },
+                ]}
+              >
+                <Package size={28} color={theme.colors.onSecondaryContainer} />
+              </View>
+              <View style={styles.typeTextContainer}>
+                <Text variant="titleSmall" style={styles.typeTitle}>
+                  Donali mahsulot
+                </Text>
+                <Text variant="bodySmall" style={styles.typeSubtitle}>
+                  Dona yoki quti bilan sanaladigan mahsulotlar
+                </Text>
+              </View>
+            </View>
+          </TouchableRipple>
+
+          <TouchableRipple
+            onPress={() => handleTypeSelect("barcode")}
+            style={[
+              styles.typeCard,
+              { backgroundColor: theme.colors.surfaceVariant },
+            ]}
+          >
+            <View style={styles.typeCardContent}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: theme.colors.tertiaryContainer },
+                ]}
+              >
+                <Barcode size={28} color={theme.colors.onTertiaryContainer} />
+              </View>
+              <View style={styles.typeTextContainer}>
+                <Text variant="titleSmall" style={styles.typeTitle}>
+                  Shtrix-kodli mahsulot
+                </Text>
+                <Text variant="bodySmall" style={styles.typeSubtitle}>
+                  Shtrix-kod orqali tezkor qidiriladigan mahsulotlar
+                </Text>
+              </View>
+            </View>
+          </TouchableRipple>
+        </View>
+      </MinimalModal>
 
       <FAB
         icon="plus"
         style={[
           styles.fab,
           {
+            
             backgroundColor: theme.colors.primary,
           },
         ]}
+        color="white"
         onPress={() => {
           setEditId(null);
-          setForm({
-            name: "",
-            price: "",
-            costPrice: "",
-            barcode: "",
-            quantity: "0",
-            unit: "dona",
-            categoryId: categoryIdParam || 0,
-          });
-          setModalVisible(true);
+          setSelectionModalVisible(true);
         }}
       />
     </SafeAreaView>
@@ -393,6 +488,37 @@ const styles = StyleSheet.create({
   saveBtn: { marginTop: 16 },
   loader: { marginTop: 50 },
   cardActions: { flexDirection: "row", alignItems: "center", paddingRight: 4 },
+  selectionContainer: {
+    gap: 12,
+    paddingTop: 8,
+  },
+  typeCard: {
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  typeCardContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+  },
+  iconContainer: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 16,
+  },
+  typeTextContainer: {
+    flex: 1,
+  },
+  typeTitle: {
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+  typeSubtitle: {
+    opacity: 0.7,
+  },
 });
 
 export default ProductsScreen;
