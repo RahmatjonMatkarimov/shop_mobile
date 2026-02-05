@@ -17,6 +17,18 @@ export const authService = {
     }
   },
 
+  async refreshToken() {
+    try {
+      const response = await api.post('/auth/refresh');
+      if (response.data.access_token) {
+        await SecureStore.setItemAsync('userToken', response.data.access_token);
+      }
+      return response.data;
+    } catch (error: any) {
+      throw error.response?.data || error.message;
+    }
+  },
+
   async register(data: any) {
     try {
       const response = await api.post('/auth/register', data);

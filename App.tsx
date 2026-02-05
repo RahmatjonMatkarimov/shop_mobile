@@ -76,9 +76,27 @@ export default function App() {
 
   const checkToken = async () => {
     try {
-      const token = await authService.getToken();
+      let token = await authService.getToken();
+
+      if (token) {
+        console.log("Token found, attempting refresh...");
+        try {
+          const content = await authService.refreshToken();
+          if (content?.access_token) {
+            token = content.access_token;
+            console.log("Token refreshed successfully");
+          }
+        } catch (refreshError) {
+          console.log("Token refresh failed:", refreshError);
+          // If refresh fails (401), allow interceptor to handle logout or just continue with old token 
+          // to let the first API call fail normally. 
+          // Ideally, if refresh fails with 401, we should probably clear session immediately.
+          // But existing logic sends 'unauthorized' event anyway.
+        }
+      }
+
       const user = await authService.getUser();
-      console.log("Initial token check:", token ? "Token exists" : "No token");
+      console.log("Initial token check:", token ? "Token exists (refreshed)" : "No token");
       setUserToken(token);
       if (user) {
         setUserRole(user.role);
